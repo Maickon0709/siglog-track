@@ -1,19 +1,20 @@
-"""Exemplo de consumidor dos eventos do Track, para a Frota e o Financeiro.
+"""Exemplo de consumidor dos eventos do Track para os outros squads (Fleet, Finance, Customer...).
 
-Convencao da plataforma (a mesma do WMS):
-  exchange  siglog.tracking.events (topic)
-  routing   tracking.<evento.em.pontos>.v1   ex.: tracking.alerta.temperatura.v1
-  fila      <consumidor>.tracking.events       ex.: financeiro.tracking.events (+ .dlq)
+Padrao corporativo (corporate/event_catalog.md):
+  exchange  siglog.events (topic)
+  routing   track.<evento_snake_case>      ex.: track.sensor_temperatura_alerta
+  envelope  eventType, version, eventId, occurredAt, producer, payload
 
-As filas ja sao criadas pelo monitoring/rabbitmq/definitions.json do Track. Copie este arquivo para o
-projeto de voces e troque o corpo de `tratar()`. Em outra linguagem a ideia e a mesma: consumir a fila,
-dar ack depois de processar e nack (sem requeue) para mandar mensagens com erro para a DLQ.
+Cada squad cria a PROPRIA fila e escolhe os bindings. Copie este arquivo e troque o corpo de `tratar()`.
+Em outra linguagem a ideia e a mesma: consumir a fila, dar ack depois de processar, nack (sem requeue)
+para mandar mensagens com erro para a DLQ e registrar o eventId para nao processar duas vezes.
 
 Uso:
     pip install pika
-    python scripts/consumidor.py frota
-    python scripts/consumidor.py financeiro
+    python scripts/consumidor.py fleet
+    python scripts/consumidor.py finance
 """
+
 import json
 import os
 import sys
@@ -21,34 +22,44 @@ import sys
 import pika
 
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/%2F")
+BINDINGS = {
+    "fleet": ["track.sensor_temperatura_alerta", "track.sinistro_registrado", "track.dispositivo_offline"],
+    "finance": ["track.sinistro_registrado", "track.sensor_alerta_encerrado"],
+}
 
-processados: set[str] = set()  # no projeto real: tabela no banco do modulo
+processados: set[str] = set()  # no projeto real: tabela processed_events no banco do modulo
 
 
 def tratar(modulo: str, msg: dict) -> None:
-    evento = msg["event"]
-    if modulo == "frota":
-        if evento == "PosicaoAtualizada":
-            print(f"[frota] veiculo {msg['vehicleId']} em ({msg['latitude']}, {msg['longitude']})")
-        elif evento == "DispositivoOffline":
-            print(f"[frota] sensor do veiculo {msg['vehicleId']} sem sinal ha {msg['segundosSemSinal']}s")
-        elif evento == "AlertaTemperatura":
-            print(f"[frota] ALERTA {msg['severidade']} na viagem {msg['tripId']}: avisar o motorista")
-    elif modulo == "financeiro":
-        if evento == "AlertaTemperatura":
-            print(f"[financeiro] carga {msg['shipmentId']} em violacao ({msg['tipo']}), aguardando encerramento")
-        elif evento == "AlertaTemperaturaEncerrado":
-            minutos = msg["duracaoSegundos"] / 60
-            print(f"[financeiro] carga {msg['shipmentId']}: {minutos:.1f} min fora da faixa -> calcular ajuste")
+    evento, p = msg["eventType"], msg["payload"]
+    if evento == "SensorTemperaturaAlerta":
+        print(
+            f"[{modulo}] ALERTA {p['severidade']}: carga {p['cargaId']} a {p['temperaturaAtualC']} °C "
+            f"(faixa {p['limiteMinC']}..{p['limiteMaxC']}) na viagem {p['viagemId']}"
+        )
+    elif evento == "SinistroRegistrado":
+        print(f"[{modulo}] SINISTRO {p['tipoSinistro']} na carga {p['cargaId']}: {p['descricao']}")
+    elif evento == "SensorAlertaEncerrado":
+        print(f"[{modulo}] carga {p['cargaId']}: {p['duracaoSegundos'] / 60:.1f} min fora da faixa")
+    elif evento == "DispositivoOffline":
+        print(f"[{modulo}] sensor {p['dispositivoId']} sem sinal ha {p['segundosSemSinal']} s")
 
 
 def main() -> None:
-    modulo = sys.argv[1] if len(sys.argv) > 1 else "frota"
-    fila = f"{modulo}.tracking.events"
+    modulo = sys.argv[1] if len(sys.argv) > 1 else "fleet"
+    fila = f"{modulo}.track.exemplo"
 
     conn = pika.BlockingConnection(pika.URLParameters(RABBITMQ_URL))
     canal = conn.channel()
-    canal.queue_declare(fila, passive=True)  # erro aqui = definicoes do RabbitMQ nao foram carregadas
+    canal.exchange_declare("siglog.events", exchange_type="topic", durable=True)
+    canal.exchange_declare("siglog.events.dlx", exchange_type="direct", durable=True)
+    canal.queue_declare(f"{fila}.dlq", durable=True)
+    canal.queue_bind(f"{fila}.dlq", "siglog.events.dlx", routing_key=fila)
+    canal.queue_declare(
+        fila, durable=True, arguments={"x-dead-letter-exchange": "siglog.events.dlx", "x-dead-letter-routing-key": fila}
+    )
+    for chave in BINDINGS.get(modulo, ["track.#"]):
+        canal.queue_bind(fila, "siglog.events", routing_key=chave)
     canal.basic_qos(prefetch_count=10)
 
     def callback(ch, method, _props, corpo):

@@ -1,18 +1,48 @@
-# ADR-001 — Arquitetura do serviço
+# ADR-001: Microsserviço FastAPI em camadas DDD, com sensor falando só HTTP
 
-**Status:** aceito
+- **Squad / Escopo:** `siglog-track`
+- **Data:** `2026-11-30`
+- **Autores:** `@Maickon0709`, `@thievery001`, `@Arthurluiz22k`
 
-**Contexto:** o Track recebe dados de sensores físicos e precisa publicar eventos para três squads, com regras de domínio claras e testáveis.
+## Status
 
-**Problema:** como organizar o serviço sem cair num monólito acoplado nem numa arquitetura complexa demais para o semestre?
+`Aceita`
 
-**Alternativas:**
-1. Script único que recebe e publica.
-2. Microsserviço em camadas (API, Application, Domain, Infrastructure) — padrão do kit.
-3. Arquitetura hexagonal completa com portas e adaptadores para tudo.
+## Contexto
 
-**Decisão:** alternativa 2, em Python com FastAPI. O ESP32 fala só HTTP com o serviço e nunca acessa o RabbitMQ direto.
+O Track recebe dados de sensores físicos (ESP32) e precisa publicar eventos para cinco squads, com regras de
+domínio claras e testáveis. A stack oficial é Python 3.11 + FastAPI, e o semestre é curto.
 
-**Justificativa:** o domínio fica puro e testável (`src/domain` sem dependências); o FastAPI gera o OpenAPI automaticamente; o sensor fica simples e não precisa de biblioteca AMQP.
+## Alternativas consideradas
 
-**Consequências:** o serviço vira o ponto único de entrada da telemetria, então precisa escalar (ver ATAM, cenário 4). Trocar o repositório ou o broker afeta só a infraestrutura.
+1. **Alternativa A — Script único que recebe e publica:**
+   - Prós: rápido de escrever.
+   - Contras: regra misturada com I/O, impossível de testar isoladamente.
+2. **Alternativa B — Microsserviço em camadas (API, Application, Domain, Infrastructure):**
+   - Prós: domínio puro e testável; é o padrão pedido em `07_architecture.md`.
+   - Contras: mais arquivos.
+3. **Alternativa C — Hexagonal completa, com portas e adaptadores para tudo:**
+   - Prós: máximo isolamento.
+   - Contras: cerimônia demais para o tamanho do módulo.
+
+## Decisão
+
+Alternativa B. `src/domain` não importa nada de infraestrutura, e o ESP32 fala só HTTP com o serviço, nunca direto com o RabbitMQ.
+
+## Motivação
+
+O domínio fica testável sem broker (100 % de cobertura em `src/domain`). O FastAPI gera o OpenAPI, e o sensor não
+precisa de biblioteca AMQP nem de credenciais do broker.
+
+## Consequências
+
+### Positivas
+- Trocar repositório ou broker afeta só `src/infrastructure`.
+- Regras de alerta testadas em milissegundos.
+
+### Negativas
+- O serviço é o ponto único de entrada da telemetria. Mitigação: API stateless, com escala horizontal planejada (ATAM).
+
+## Como validar
+
+`tests/unit/test_monitoramento.py` roda sem rede; `flake8`, `black` e `pytest --cov-fail-under=75` passam no CI.

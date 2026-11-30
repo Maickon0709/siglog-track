@@ -1,0 +1,15 @@
+{
+  "eventType": "PosicaoAtualizada",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc004",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "dispositivoId": "IOT-TEMP-402",
+    "cargaId": "CRG-2026-0311",
+    "veiculoId": "VEI-042",
+    "viagemId": "VGM-2026-0088",
+    "latitude": -8.0476,
+    "longitude": -34.877
+  }
+}

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIG-Log Track — Protótipo</title>
+<!--
+  Protótipo de média fidelidade das telas do SIG-Log Track (docs/01_product_vision.md).
+  Abra no navegador e troque a tela pelo menu superior ou pela URL:
+    prototipo.html#painel   Torre de controle (persona Carla)
+    prototipo.html#carga    Detalhe da carga com o alerta (Carla / João via Fleet)
+    prototipo.html#auditoria Relatório de conformidade da cadeia fria (persona Rafael)
+  Dados fictícios, no mesmo formato da API (/shipments, /alerts, /incidents).
+-->
+<style>
+  :root {
+    --navy: #0B2A3C; --teal: #1497AB; --teal-2: #5CC8D7; --ice: #EAF4F6; --ice-2: #C9E7EC;
+    --laranja: #FF6B35; --verde: #2E7D4F; --cinza: #7A8B99; --texto: #14202B; --branco: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; color: var(--texto); background: #F6FAFB; }
+  header { display: flex; align-items: center; gap: 24px; padding: 0 28px; height: 60px; background: var(--navy); color: var(--branco); }
+  header .marca { font: 700 20px Arial, sans-serif; }
+  header .marca span { color: var(--teal-2); font-weight: 400; }
+  header nav { display: flex; gap: 6px; margin-left: 24px; }
+  header nav a { color: var(--ice-2); text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 15px; }
+  header nav a.ativo { background: rgba(255,255,255,.12); color: var(--branco); }
+  header .usuario { margin-left: auto; font-size: 14px; color: var(--ice-2); }
+  main { padding: 24px 28px; }
+  section.tela { display: none; }
+  section.tela.ativa { display: block; }
+  h1 { font: 700 24px Arial, sans-serif; margin: 0 0 4px; color: var(--navy); }
+  .sub { color: var(--cinza); margin: 0 0 20px; font-size: 15px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi { background: var(--branco); border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(11,42,60,.08); }
+  .kpi b { display: block; font: 700 32px Arial, sans-serif; color: var(--navy); }
+  .kpi.alerta b { color: var(--laranja); }
+  .kpi span { color: var(--cinza); font-size: 14px; }
+  .card { background: var(--branco); border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px rgba(11,42,60,.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; color: var(--cinza); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--ice-2); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--ice); }
+  tr.critico td { background: #FFF1EB; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .pill.transito { background: var(--ice-2); color: var(--navy); }
+  .pill.expedida { background: #E7EEF3; color: var(--cinza); }
+  .pill.alta { background: var(--laranja); color: var(--branco); }
+  .pill.ok { background: #DDF0E4; color: var(--verde); }
+  .pill.off { background: #E7EEF3; color: var(--cinza); }
+  .temp { font: 700 17px Arial, sans-serif; }
+  .temp.fora { color: var(--laranja); }
+  .faixa { color: var(--cinza); font-size: 13px; }
+  .grade { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .banner { display: flex; align-items: center; gap: 14px; background: var(--laranja); color: var(--branco); border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
+  .banner b { font-size: 17px; }
+  .banner button { margin-left: auto; background: var(--branco); color: var(--laranja); border: 0; border-radius: 6px; padding: 9px 14px; font-weight: 700; font-size: 14px; }
+  .banner button.sec { margin-left: 8px; background: transparent; color: var(--branco); border: 1px solid rgba(255,255,255,.7); }
+  h2 { font: 700 16px Arial, sans-serif; margin: 0 0 12px; color: var(--navy); }
+  .linha { position: relative; padding-left: 22px; margin-bottom: 14px; font-size: 14px; }
+  .linha::before { content: ""; position: absolute; left: 4px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--teal); }
+  .linha.laranja::before { background: var(--laranja); }
+  .linha small { display: block; color: var(--cinza); }
+  .mapa { height: 170px; border-radius: 8px; background: linear-gradient(135deg, #DCEEF1 0%, #EAF4F6 60%, #D5E9EC 100%); position: relative; overflow: hidden; }
+  .mapa svg { position: absolute; inset: 0; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: 14px; margin-top: 14px; }
+  .meta span { display: block; color: var(--cinza); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .selo { display: flex; align-items: center; gap: 16px; border-radius: 10px; padding: 18px; background: #FFF1EB; margin-bottom: 16px; }
+  .selo .grande { font: 700 40px Arial, sans-serif; color: var(--laranja); }
+  .barra { height: 14px; border-radius: 99px; background: var(--ice); overflow: hidden; display: flex; }
+  .barra i { display: block; height: 100%; }
+  .acoes { display: flex; gap: 10px; margin-top: 16px; }
+  .acoes button { border: 0; border-radius: 6px; padding: 10px 16px; font-weight: 700; font-size: 14px; background: var(--teal); color: var(--branco); }
+  .acoes button.sec { background: var(--ice); color: var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">SIG-Log <span>Track</span></div>
+  <nav>
+    <a href="#painel" data-tela="painel">Torre de controle</a>
+    <a href="#carga" data-tela="carga">Carga CRG-2026-0311</a>
+    <a href="#auditoria" data-tela="auditoria">Auditoria</a>
+  </nav>
+  <div class="usuario">Carla Mendes · Operadora</div>
+</header>
+<main>
+
+<!-- Tela 1: torre de controle -->
+<section class="tela" id="painel">
+  <h1>Torre de controle</h1>
+  <p class="sub">Cargas sensíveis em trânsito, atualizadas a cada leitura do sensor (10 s)</p>
+  <div class="kpis">
+    <div class="kpi"><b>38</b><span>cargas monitoradas</span></div>
+    <div class="kpi"><b>36</b><span>sensores online</span></div>
+    <div class="kpi alerta"><b>1</b><span>alerta de temperatura ativo</span></div>
+    <div class="kpi"><b>2</b><span>sensores sem sinal &gt; 60 s</span></div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Carga</th><th>Tipo</th><th>Viagem · Veículo</th><th>Temperatura</th><th>Status</th><th>Condição</th><th>Última leitura</th></tr></thead>
+      <tbody>
+        <tr class="critico"><td><b>CRG-2026-0311</b></td><td>Vacina</td><td>VGM-2026-0088 · VEI-042</td><td><span class="temp fora">10,5 °C</span> <span class="faixa">2–8 °C</span></td><td><span class="pill transito">EM TRÂNSITO</span></td><td><span class="pill alta">ALERTA ALTA</span></td><td>há 4 s</td></tr>
+        <tr><td><b>CRG-2026-0312</b></td><td>Vacina</td><td>VGM-2026-0088 · VEI-042</td><td><span class="temp">5,1 °C</span> <span class="faixa">2–8 °C</span></td><td><span class="pill transito">EM TRÂNSITO</span></td><td><span class="pill ok">OK</span></td><td>há 6 s</td></tr>
+        <tr><td><b>CRG-2026-0298</b></td><td>Congelado</td><td>VGM-2026-0091 · VEI-017</td><td><span class="temp">−19,4 °C</span> <span class="faixa">≤ −18 °C</span></td><td><span class="pill transito">EM TRÂNSITO</span></td><td><span class="pill ok">OK</span></td><td>há 3 s</td></tr>
+        <tr><td><b>CRG-2026-0305</b></td><td>Resfriado</td><td>VGM-2026-0090 · VEI-008</td><td><span class="temp">—</span> <span class="faixa">0–7 °C</span></td><td><span class="pill transito">EM TRÂNSITO</span></td><td><span class="pill off">SEM SINAL</span></td><td>há 2 min</td></tr>
+        <tr><td><b>CRG-2026-0320</b></td><td>Vacina</td><td>— · —</td><td><span class="temp">4,8 °C</span> <span class="faixa">2–8 °C</span></td><td><span class="pill expedida">EXPEDIDA</span></td><td><span class="pill ok">OK</span></td><td>há 9 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Tela 2: detalhe da carga -->
+<section class="tela" id="carga">
+  <div class="banner">
+    <b>Alerta ALTA · CRG-2026-0311 a 10,5 °C há 2 min (faixa 2–8 °C)</b>
+    <button>Ligar para o motorista</button>
+    <button class="sec">Registrar sinistro</button>
+  </div>
+  <div class="grade">
+    <div class="card">
+      <h2>Temperatura nos últimos 30 min</h2>
+      <svg viewBox="0 0 640 230" width="100%" role="img" aria-label="Gráfico de temperatura com a faixa de 2 a 8 graus">
+        <rect x="40" y="62" width="590" height="120" fill="#DDF0E4" opacity=".6"/>
+        <text x="34" y="66" font-size="12" fill="#7A8B99" text-anchor="end">8 °C</text>
+        <text x="34" y="186" font-size="12" fill="#7A8B99" text-anchor="end">2 °C</text>
+        <line x1="40" y1="62" x2="630" y2="62" stroke="#2E7D4F" stroke-dasharray="4 4"/>
+        <line x1="40" y1="182" x2="630" y2="182" stroke="#2E7D4F" stroke-dasharray="4 4"/>
+        <polyline fill="none" stroke="#1497AB" stroke-width="3" points="40,118 80,112 120,120 160,115 200,110 240,118 280,114 320,108 360,116 400,112 440,104 470,40 500,32 530,24 560,30 590,22 630,26"/>
+        <circle cx="630" cy="26" r="6" fill="#FF6B35"/>
+        <text x="618" y="14" font-size="13" font-weight="700" fill="#FF6B35" text-anchor="end">10,5 °C</text>
+        <text x="40" y="215" font-size="12" fill="#7A8B99">15:20</text>
+        <text x="320" y="215" font-size="12" fill="#7A8B99">15:35</text>
+        <text x="600" y="215" font-size="12" fill="#7A8B99">agora</text>
+      </svg>
+      <div class="meta">
+        <div><span>Sensor</span>IOT-TEMP-402 · bateria 88%</div>
+        <div><span>Umidade</span>61%</div>
+        <div><span>Pedido · Manifesto</span>PED-2026-000142 · MAN-77</div>
+        <div><span>Motorista</span>MOT-0019 (People)</div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2>Posição atual</h2>
+        <div class="mapa">
+          <svg viewBox="0 0 300 170" width="100%" height="100%" aria-hidden="true">
+            <path d="M20 150 C 80 120, 120 130, 160 90 S 240 40, 280 20" stroke="#1497AB" stroke-width="4" fill="none" stroke-dasharray="2 8" stroke-linecap="round"/>
+            <circle cx="190" cy="72" r="10" fill="#FF6B35"/>
+            <circle cx="190" cy="72" r="18" fill="#FF6B35" opacity=".2"/>
+            <text x="12" y="164" font-size="11" fill="#7A8B99">CD Recife</text>
+            <text x="230" y="16" font-size="11" fill="#7A8B99">Destino</text>
+          </svg>
+        </div>
+        <p class="faixa" style="margin:8px 0 0">−8,0476, −34,8770 · BR-232 · chegada prevista 09:00</p>
+      </div>
+      <div class="card">
+        <h2>Linha do tempo</h2>
+        <div class="linha laranja"><b>SensorTemperaturaAlerta</b><small>15:46 · 3ª leitura fora da faixa</small></div>
+        <div class="linha"><b>ViagemIniciada</b><small>13:05 · Fleet · VEI-042</small></div>
+        <div class="linha"><b>MotoristaEscalado</b><small>12:50 · People · MOT-0019</small></div>
+        <div class="linha"><b>CargaExpedida</b><small>12:40 · WMS · doca D7</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Tela 3: auditoria -->
+<section class="tela" id="auditoria">
+  <h1>Relatório de conformidade da cadeia fria</h1>
+  <p class="sub">CRG-2026-0311 · Vacina (2–8 °C) · Laboratório cliente · viagem VGM-2026-0088</p>
+  <div class="selo">
+    <div class="grande">97,6%</div>
+    <div><b>do tempo dentro da faixa</b><br><span class="faixa">1 violação de 7 min 20 s · pico de 10,5 °C · encerrada às 15:53</span></div>
+  </div>
+  <div class="grade">
+    <div class="card">
+      <h2>Linha do tempo da viagem (5 h 12 min)</h2>
+      <div class="barra" aria-label="Tempo dentro e fora da faixa">
+        <i style="width:52%;background:#2E7D4F"></i><i style="width:2.4%;background:#FF6B35"></i><i style="width:45.6%;background:#2E7D4F"></i>
+      </div>
+      <p class="faixa">■ dentro da faixa &nbsp; <span style="color:#FF6B35">■</span> fora da faixa</p>
+      <table>
+        <thead><tr><th>Alerta</th><th>Início</th><th>Fim</th><th>Duração</th><th>Extremo</th><th>Severidade</th></tr></thead>
+        <tbody><tr><td>ALT-3f2b8c</td><td>15:44:52</td><td>15:52:12</td><td>7 min 20 s</td><td>10,5 °C</td><td><span class="pill alta">ALTA</span></td></tr></tbody>
+      </table>
+      <div class="acoes"><button>Baixar CSV das leituras</button><button class="sec">Exportar PDF para a ANVISA</button></div>
+    </div>
+    <div class="card">
+      <h2>Evidências</h2>
+      <div class="linha"><b>1.872 leituras</b><small>a cada 10 s, com horário UTC do servidor</small></div>
+      <div class="linha"><b>Sensor IOT-TEMP-402</b><small>autenticado por X-Device-Key</small></div>
+      <div class="linha laranja"><b>0 sinistros</b><small>nenhum SinistroRegistrado na viagem</small></div>
+      <div class="linha"><b>Fonte</b><small>GET /shipments/{id}/history e /alerts</small></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script>
+  function mostrar() {
+    var tela = (location.hash || "#painel").slice(1);
+    document.querySelectorAll("section.tela").forEach(function (s) { s.classList.toggle("ativa", s.id === tela); });
+    document.querySelectorAll("header nav a").forEach(function (a) { a.classList.toggle("ativo", a.dataset.tela === tela); });
+  }
+  window.addEventListener("hashchange", mostrar);
+  mostrar();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 """Testes unitarios das regras de dominio."""
+
 from datetime import datetime, timedelta, timezone
 
 from src.domain.monitoramento import (

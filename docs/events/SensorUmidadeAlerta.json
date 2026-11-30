@@ -1,0 +1,21 @@
+{
+  "eventType": "SensorUmidadeAlerta",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc002",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "dispositivoId": "IOT-TEMP-402",
+    "viagemId": "VGM-2026-0088",
+    "cargaId": "CRG-2026-0311",
+    "umidadeAtualPct": 95.0,
+    "limiteMaxPct": 90.0,
+    "latitude": -8.0476,
+    "longitude": -34.877,
+    "severidade": "MEDIA",
+    "alertaId": "ALT-9c41aa",
+    "veiculoId": "VEI-042",
+    "tipoCarga": "RESFRIADO",
+    "inicioViolacao": "2026-10-15T18:44:52Z"
+  }
+}

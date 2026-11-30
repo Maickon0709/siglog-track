@@ -1,0 +1,19 @@
+{
+  "eventType": "SensorAlertaEncerrado",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc003",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "alertaId": "ALT-3f2b8c",
+    "dispositivoId": "IOT-TEMP-402",
+    "cargaId": "CRG-2026-0311",
+    "veiculoId": "VEI-042",
+    "viagemId": "VGM-2026-0088",
+    "tipo": "TEMPERATURA_ALTA",
+    "valorExtremo": 10.5,
+    "inicioViolacao": "2026-10-15T18:44:52Z",
+    "fimViolacao": "2026-10-15T18:52:12Z",
+    "duracaoSegundos": 440
+  }
+}
