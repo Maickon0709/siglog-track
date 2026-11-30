@@ -35,7 +35,7 @@ Faça de **2 a 4 entrevistas de 10 minutos**, uma por persona. Pode ser presenci
 ## Registro (preencham depois de cada entrevista)
 | # | Data | Persona | Perfil do entrevistado (sem nome) | Principais respostas | O que confirma ou muda na CSD |
 | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | |
+| 1 | 30/11/2026 | Carla (operação) | Profissional de logística, entrevista por WhatsApp | Temperatura afeta principalmente medicamentos e refrigerados; o sensor não identifica o produto avariado (quem confirma é quem abre a caixa e olha o indicador); sugere limite configurável (ex.: 30 °C) com notificação; para carga comum, o histórico de calor ajudaria a explicar produto derretido na descarga | Confirma faixa por carga e limite configurável; posiciona o Track como evidência, não como conferência; amplia para carga comum (tipo AMBIENTE); gera o RF-11 (resumo na entrega) |
 | 2 | | | | | |
 | 3 | | | | | |
 
@@ -43,9 +43,9 @@ Faça de **2 a 4 entrevistas de 10 minutos**, uma por persona. Pode ser presenci
 | Suposição / dúvida da CSD | Pergunta | Resultado |
 | --- | --- | --- |
 | 3 leituras seguidas evitam alarme falso sem atrasar demais | 3 e 4 | |
-| A operadora prefere alerta a relatório | 5 | |
-| O cliente precisa de histórico com duração da violação | 6 e 7 | |
+| A operadora prefere alerta a relatório | 5 | Parcial: quer notificação ao passar do limite **e** indicador na descarga |
+| O cliente precisa de histórico com duração da violação | 6 e 7 | Confirmado em parte: o histórico serve de evidência na descarga |
 | O motorista quer ser avisado durante a viagem | 8 | |
-| O sensor perde sinal em alguns trechos | 9 | |
+| O sensor perde sinal em alguns trechos | 9 | Não respondido |
 
 Depois das entrevistas, mova as linhas confirmadas para "Certezas" na Matriz CSD do `docs/01` e ajuste as personas.

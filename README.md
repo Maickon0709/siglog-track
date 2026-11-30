@@ -8,7 +8,7 @@ anomalias e publica eventos corporativos no RabbitMQ para os outros squads.
 
 ## Informações do Módulo
 - **Bounded Context:** Rastreamento de Cargas & Telemetria IoT
-- **Integrantes:** ✏️ A PREENCHER (nome completo — papel)
+- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · ✏️ 3º integrante
 - **Persistência Oficial:** MongoDB ([ADR-002](docs/adr/ADR-002-banco-de-dados.md)). O repositório atual roda em memória ⏳
 - **Porta Padrão (Dev):** `8003`
 - **Eventos Publicados:** `SensorTemperaturaAlerta`, `SinistroRegistrado` (+ extensões: `SensorUmidadeAlerta`, `SensorAlertaEncerrado`, `PosicaoAtualizada`, `DispositivoOffline`, `TemperaturaAtualizada`)

@@ -2,7 +2,7 @@
 
 - **Squad:** Squad 03 — Rastreamento de Cargas & Telemetria IoT
 - **Módulo:** `siglog-track`
-- **Integrantes:** ✏️ A PREENCHER (nome completo — papel: PO, Scrum Master, Dev, DevOps, QA)
+- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · ✏️ 3º integrante (✏️ papéis: PO, Scrum Master, Dev, DevOps, QA)
 
 ## Problema de Negócio
 Cargas sensíveis (vacinas, alimentos resfriados e congelados) estragam quando a cadeia fria quebra durante a viagem.
@@ -23,13 +23,20 @@ registradores lidos só na chegada, o Track detecta o problema **durante a viage
 | **João**, motorista | 50 anos, usa o celular nas paradas | Ser avisado antes que a carga estrague | Não tem visibilidade do baú | O Fleet recebe `SensorTemperaturaAlerta` e avisa o motorista |
 
 ### Matriz CSD
+Atualizada após a entrevista com um profissional de logística (30/11/2026, registro em [`ux/roteiro_entrevistas.md`](ux/roteiro_entrevistas.md)).
+
 | Certezas | Suposições | Dúvidas |
 | --- | --- | --- |
-| Cargas sensíveis têm faixa de temperatura definida | 3 leituras seguidas evitam alarme falso | Qual o intervalo ideal entre leituras? |
-| O sensor perde sinal em alguns trechos | O Finance usa a duração da violação no faturamento | Quem vincula o sensor à carga: WMS ou Fleet? |
-| Outros squads dependem dos nossos eventos | A operadora prefere alerta a relatório | O motorista quer o aviso por ligação ou por app? |
+| Temperatura altera o produto, principalmente medicamentos e refrigerados ✅ *entrevista* | 3 leituras seguidas evitam alarme falso | Qual o intervalo ideal entre leituras? |
+| O sensor não identifica o produto avariado: quem confirma é quem abre a caixa ✅ *entrevista* | O Finance usa a duração da violação no faturamento | Quem vincula o sensor à carga: WMS ou Fleet? |
+| O limite de alerta precisa ser configurável por carga (ex.: 30 °C) ✅ *entrevista* | A operadora prefere alerta a relatório | O motorista quer o aviso por ligação ou por app? |
+| Carga comum (não refrigerada) também se beneficia: o histórico de calor explica avaria na descarga ✅ *entrevista* | O sensor perde sinal em alguns trechos | |
+| Outros squads dependem dos nossos eventos | | |
 
-> Validação: roteiro e registro das entrevistas em [`ux/roteiro_entrevistas.md`](ux/roteiro_entrevistas.md) ✏️ (aplicar e preencher).
+**O que a entrevista mudou no produto**
+- O Track **não substitui a conferência** na descarga; ele entrega a **evidência** (histórico e alertas) para quem abre a carga decidir. Isso reforça a tela de Auditoria e a consulta `GET /shipments/{id}/history`.
+- O limite configurável já existe: `POST /devices` aceita `tempMin`, `tempMax` e `umidadeMax`, e o tipo `AMBIENTE` (15–30 °C) cobre carga comum.
+- Novo item de backlog: **resumo da condição da carga na entrega** (pico, tempo fora da faixa) para o recebedor (RF-11, ⏳).
 
 ### Solução de UX (protótipo)
 Protótipo navegável de média fidelidade em [`ux/prototipo.html`](ux/prototipo.html) (abrir no navegador), com dados no

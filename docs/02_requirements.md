@@ -13,6 +13,7 @@
 | RF-08 | Atualizar o status da carga a partir de `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada` e `MotoristaEscalado` | UC09 — `GET /shipments/{id}` | Alta | ✅ |
 | RF-09 | Registrar sinistro em trânsito e publicar `SinistroRegistrado` | UC10 — `POST /incidents` | Alta | ✅ |
 | RF-10 | Detectar carga fora da rota | depende da rota do Fleet (`RotaOtimizada`) | Baixa | ⏳ |
+| RF-11 | Resumo da condição da carga na entrega (pico de temperatura e tempo fora da faixa) para quem faz a descarga | entrevista com logística (30/11) | Média | ⏳ |
 
 ### Critérios de aceitação (Gherkin)
 ```gherkin
