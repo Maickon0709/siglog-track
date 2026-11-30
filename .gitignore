@@ -6,3 +6,5 @@ __pycache__/
 .env
 firmware/sensor_esp32/config.h
 firmware/sensor_esp32/build/
+.coverage
+coverage.xml

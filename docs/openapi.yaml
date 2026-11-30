@@ -1,7 +1,9 @@
-openapi: 3.1.0
+openapi: 3.0.3
 info:
-  title: SIG-Log Track — Sensor IoT
-  version: 1.0.0
+  title: SIG-Log Track — Rastreamento & Telemetria IoT (Squad 03)
+  description: Consultas e cadastro exigem o header **X-API-Key** do seu squad. O
+    sensor usa **X-Device-Key** em `/sensor-readings`.
+  version: 2.0.0
 paths:
   /health:
     get:
@@ -37,12 +39,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - APIKeyHeader: []
   /devices/{device_id}:
     get:
       tags:
       - dispositivos
       summary: Obter Dispositivo
       operationId: obter_dispositivo_devices__device_id__get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: device_id
         in: path
@@ -94,12 +100,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /shipments/{shipment_id}:
+    get:
+      tags:
+      - consultas
+      summary: Status Carga
+      description: 'UC09: RECEBIDA_NO_CD -> EXPEDIDA (WMS) -> EM_TRANSITO (ViagemIniciada
+        do Fleet).'
+      operationId: status_carga_shipments__shipment_id__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: shipment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Shipment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tracking/orders/{order_id}:
+    get:
+      tags:
+      - consultas
+      summary: Rastreamento Do Pedido
+      description: Rastreamento por pedido no formato que o portal do Customer (Squad
+        06) consome.
+      operationId: rastreamento_do_pedido_tracking_orders__order_id__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /shipments/{shipment_id}/location:
     get:
       tags:
       - consultas
       summary: Localizacao
       operationId: localizacao_shipments__shipment_id__location_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: shipment_id
         in: path
@@ -125,6 +191,8 @@ paths:
       - consultas
       summary: Historico
       operationId: historico_shipments__shipment_id__history_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: shipment_id
         in: path
@@ -159,15 +227,70 @@ paths:
       - consultas
       summary: Alertas
       operationId: alertas_alerts_get
+      security:
+      - APIKeyHeader: []
       parameters:
       - name: shipmentId
         in: query
         required: false
         schema:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Shipmentid
+          type: string
+          nullable: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /incidents:
+    post:
+      tags:
+      - sinistros
+      summary: Registrar Sinistro
+      description: 'UC10: registra o sinistro e publica SinistroRegistrado.'
+      operationId: registrar_sinistro_incidents_post
+      security:
+      - APIKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SinistroIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - sinistros
+      summary: Sinistros
+      operationId: sinistros_incidents_get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: cargaId
+        in: query
+        required: false
+        schema:
+          title: Cargaid
+          type: string
+          nullable: true
       responses:
         '200':
           description: Successful Response
@@ -187,50 +310,41 @@ components:
         deviceId:
           type: string
           title: Deviceid
-          examples:
-          - IOT-001
+          example: IOT-001
         shipmentId:
           type: string
           title: Shipmentid
-          description: Vem do WMS (CargaExpedida)
-          examples:
-          - EXP-001
+          description: cargaId do WMS (CargaRecebidaNoCD/CargaExpedida)
+          example: CRG-2026-0311
         vehicleId:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Vehicleid
-          description: Vem do Fleet
-          examples:
-          - VEI-042
+          description: veiculoId do Fleet
+          type: string
+          nullable: true
+          example: VEI-042
         tripId:
-          anyOf:
-          - type: string
-          - type: 'null'
           title: Tripid
-          description: Vem do Fleet
-          examples:
-          - VIA-2026-0917
+          description: viagemId do Fleet (ViagemIniciada)
+          type: string
+          nullable: true
+          example: VGM-2026-0088
         tipoCarga:
           type: string
           title: Tipocarga
           description: VACINA, RESFRIADO, CONGELADO, AMBIENTE ou outro
           default: VACINA
         tempMin:
-          anyOf:
-          - type: number
-          - type: 'null'
           title: Tempmin
+          type: number
+          nullable: true
         tempMax:
-          anyOf:
-          - type: number
-          - type: 'null'
           title: Tempmax
+          type: number
+          nullable: true
         umidadeMax:
-          anyOf:
-          - type: number
-          - type: 'null'
           title: Umidademax
+          type: number
+          nullable: true
       type: object
       required:
       - deviceId
@@ -256,44 +370,80 @@ components:
           minimum: -60.0
           title: Temperatura
         umidade:
-          anyOf:
-          - type: number
-            maximum: 100.0
-            minimum: 0.0
-          - type: 'null'
           title: Umidade
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          nullable: true
         bateria:
-          anyOf:
-          - type: integer
-            maximum: 100.0
-            minimum: 0.0
-          - type: 'null'
           title: Bateria
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          nullable: true
         latitude:
-          anyOf:
-          - type: number
-            maximum: 90.0
-            minimum: -90.0
-          - type: 'null'
           title: Latitude
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          nullable: true
         longitude:
-          anyOf:
-          - type: number
-            maximum: 180.0
-            minimum: -180.0
-          - type: 'null'
           title: Longitude
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          nullable: true
         timestamp:
-          anyOf:
-          - type: string
-            format: date-time
-          - type: 'null'
           title: Timestamp
+          type: string
+          format: date-time
+          nullable: true
       type: object
       required:
       - deviceId
       - temperatura
       title: LeituraIn
+    SinistroIn:
+      properties:
+        cargaId:
+          type: string
+          title: Cargaid
+          example: CRG-2026-0311
+        tipoSinistro:
+          type: string
+          title: Tiposinistro
+          description: ACIDENTE, AVARIA, EXTRAVIO, OUTRO, ROUBO
+          example: AVARIA
+        descricao:
+          type: string
+          maxLength: 1000
+          minLength: 5
+          title: Descricao
+          example: Porta do bau aberta durante a viagem
+        latitude:
+          title: Latitude
+          description: Se vazio, usa a ultima posicao do sensor
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          nullable: true
+        longitude:
+          title: Longitude
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          nullable: true
+        boletimOcorrencia:
+          title: Boletimocorrencia
+          description: Obrigatorio para ROUBO
+          type: string
+          nullable: true
+      type: object
+      required:
+      - cargaId
+      - tipoSinistro
+      - descricao
+      title: SinistroIn
     ValidationError:
       properties:
         loc:
@@ -309,9 +459,20 @@ components:
         type:
           type: string
           title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
       type: object
       required:
       - loc
       - msg
       - type
       title: ValidationError
+  securitySchemes:
+    APIKeyHeader:
+      type: apiKey
+      description: Chave do squad que esta chamando (uma por squad)
+      in: header
+      name: X-API-Key

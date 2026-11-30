@@ -1,0 +1,698 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://siglog.local/squads/siglog-track/contracts/events.schema.json",
+  "title": "Eventos publicados pelo siglog-track (exchange siglog.events, envelope corporativo)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SensorTemperaturaAlerta"
+    },
+    {
+      "$ref": "#/$defs/SinistroRegistrado"
+    },
+    {
+      "$ref": "#/$defs/SensorUmidadeAlerta"
+    },
+    {
+      "$ref": "#/$defs/SensorAlertaEncerrado"
+    },
+    {
+      "$ref": "#/$defs/PosicaoAtualizada"
+    },
+    {
+      "$ref": "#/$defs/TemperaturaAtualizada"
+    },
+    {
+      "$ref": "#/$defs/DispositivoOffline"
+    }
+  ],
+  "$defs": {
+    "SensorTemperaturaAlerta": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "SensorTemperaturaAlerta"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "temperaturaAtualC",
+            "limiteMinC",
+            "limiteMaxC",
+            "latitude",
+            "longitude",
+            "severidade",
+            "tipo",
+            "alertaId",
+            "tipoCarga",
+            "inicioViolacao"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "temperaturaAtualC": {
+              "type": "number"
+            },
+            "limiteMinC": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "limiteMaxC": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "latitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -180,
+              "maximum": 180
+            },
+            "severidade": {
+              "type": "string",
+              "enum": [
+                "MEDIA",
+                "ALTA"
+              ]
+            },
+            "tipo": {
+              "type": "string",
+              "enum": [
+                "TEMPERATURA_ALTA",
+                "TEMPERATURA_BAIXA"
+              ]
+            },
+            "alertaId": {
+              "type": "string"
+            },
+            "tipoCarga": {
+              "type": "string"
+            },
+            "inicioViolacao": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SinistroRegistrado": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "SinistroRegistrado"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "sinistroId",
+            "viagemId",
+            "cargaId",
+            "tipoSinistro",
+            "latitude",
+            "longitude",
+            "descricao",
+            "boletimOcorrencia",
+            "registradoEm"
+          ],
+          "properties": {
+            "sinistroId": {
+              "type": "string"
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "tipoSinistro": {
+              "type": "string",
+              "enum": [
+                "ACIDENTE",
+                "AVARIA",
+                "EXTRAVIO",
+                "OUTRO",
+                "ROUBO"
+              ]
+            },
+            "latitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -180,
+              "maximum": 180
+            },
+            "descricao": {
+              "type": "string"
+            },
+            "boletimOcorrencia": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registradoEm": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SensorUmidadeAlerta": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "SensorUmidadeAlerta"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "umidadeAtualPct",
+            "limiteMaxPct",
+            "latitude",
+            "longitude",
+            "severidade",
+            "alertaId",
+            "tipoCarga",
+            "inicioViolacao"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "umidadeAtualPct": {
+              "type": "number"
+            },
+            "limiteMaxPct": {
+              "type": "number"
+            },
+            "latitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -180,
+              "maximum": 180
+            },
+            "severidade": {
+              "type": "string",
+              "enum": [
+                "MEDIA",
+                "ALTA"
+              ]
+            },
+            "alertaId": {
+              "type": "string"
+            },
+            "tipoCarga": {
+              "type": "string"
+            },
+            "inicioViolacao": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SensorAlertaEncerrado": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "SensorAlertaEncerrado"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "alertaId",
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "tipo",
+            "valorExtremo",
+            "inicioViolacao",
+            "fimViolacao",
+            "duracaoSegundos"
+          ],
+          "properties": {
+            "alertaId": {
+              "type": "string"
+            },
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tipo": {
+              "type": "string",
+              "enum": [
+                "TEMPERATURA_ALTA",
+                "TEMPERATURA_BAIXA",
+                "UMIDADE_ALTA"
+              ]
+            },
+            "valorExtremo": {
+              "type": "number"
+            },
+            "inicioViolacao": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "fimViolacao": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "duracaoSegundos": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "PosicaoAtualizada": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "PosicaoAtualizada"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "latitude",
+            "longitude"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "TemperaturaAtualizada": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "TemperaturaAtualizada"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "temperatura",
+            "umidade",
+            "bateria",
+            "dentroDaFaixa"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "temperatura": {
+              "type": "number"
+            },
+            "umidade": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "bateria": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "dentroDaFaixa": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "DispositivoOffline": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "DispositivoOffline"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "ultimaLeitura",
+            "segundosSemSinal"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ultimaLeitura": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "segundosSemSinal": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

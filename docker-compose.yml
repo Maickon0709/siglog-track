@@ -1,18 +1,21 @@
 # Sobe o SIG-Log Track completo: servico + RabbitMQ + Prometheus + Grafana.
-#   docker compose up --build
+#   docker compose up -d --build
 services:
   track:
     build: .
     image: siglog-track:local
     ports:
-      - "8000:8000"     # API (/docs) e o ESP32 envia para http://<ip-do-pc>:8000/sensor-readings
+      - "8003:8003"     # API (/docs) e o ESP32 envia para http://<ip-do-pc>:8003/sensor-readings
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+      RABBITMQ_EXCHANGE: siglog.events
+      CONSUMIR_EVENTOS: "true"   # fila track.eventos (WMS, Fleet, People), criada pelo proprio Track
       DEVICE_API_KEY: ${DEVICE_API_KEY:-troque-esta-chave}
+      SQUAD_API_KEYS: ${SQUAD_API_KEYS:-wms=dev-wms,fleet=dev-fleet,finance=dev-finance,people=dev-people,customer=dev-customer,track=dev-track}
       OFFLINE_SEGUNDOS: "60"
     depends_on:
-      rabbitmq:
-        condition: service_healthy
+      rabbitmq-definicoes:
+        condition: service_completed_successfully
 
   rabbitmq:
     image: rabbitmq:3.13-management
@@ -23,6 +26,19 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       retries: 10
+
+  # Demonstracao: cria o exchange siglog.events e filas demo.fleet/demo.finance/demo.customer que fazem o papel
+  # dos outros squads, para ver os eventos do Track chegando (monitoring/rabbitmq/definitions.json).
+  rabbitmq-definicoes:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./monitoring/rabbitmq/definitions.json:/definitions.json:ro
+    command: >
+      -fsS -u guest:guest -H "Content-Type: application/json"
+      -X POST http://rabbitmq:15672/api/definitions --data-binary @/definitions.json
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -38,8 +54,16 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Prints do dashboard (slides, K6): docker compose --profile prints up -d e depois
+      #   curl -o grafana.png "localhost:3000/render/d/siglog-track?width=1400&height=820&from=now-15m&to=now&theme=light"
+      GF_RENDERING_SERVER_URL: http://renderer:8081/render
+      GF_RENDERING_CALLBACK_URL: http://grafana:3000/
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
+
+  renderer:
+    image: grafana/grafana-image-renderer:3.11.6
+    profiles: ["prints"]

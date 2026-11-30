@@ -1,0 +1,142 @@
+{
+  "rabbit_version": "3.13",
+  "exchanges": [
+    {
+      "name": "siglog.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "siglog.events.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "demo.fleet",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "demo.finance",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "demo.customer",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.fleet",
+      "destination_type": "queue",
+      "routing_key": "track.sensor_temperatura_alerta",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.fleet",
+      "destination_type": "queue",
+      "routing_key": "track.sensor_umidade_alerta",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.fleet",
+      "destination_type": "queue",
+      "routing_key": "track.sinistro_registrado",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.fleet",
+      "destination_type": "queue",
+      "routing_key": "track.posicao_atualizada",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.fleet",
+      "destination_type": "queue",
+      "routing_key": "track.dispositivo_offline",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.finance",
+      "destination_type": "queue",
+      "routing_key": "track.sinistro_registrado",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.finance",
+      "destination_type": "queue",
+      "routing_key": "track.sensor_alerta_encerrado",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.customer",
+      "destination_type": "queue",
+      "routing_key": "track.sensor_temperatura_alerta",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.customer",
+      "destination_type": "queue",
+      "routing_key": "track.sinistro_registrado",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.customer",
+      "destination_type": "queue",
+      "routing_key": "track.posicao_atualizada",
+      "arguments": {}
+    },
+    {
+      "source": "siglog.events",
+      "vhost": "/",
+      "destination": "demo.customer",
+      "destination_type": "queue",
+      "routing_key": "track.sensor_alerta_encerrado",
+      "arguments": {}
+    }
+  ]
+}

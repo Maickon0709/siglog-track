@@ -3,6 +3,7 @@
 Sem dependencias externas: recebe leituras e devolve eventos de dominio
 (nome, dados). Quem publica no RabbitMQ e a camada de aplicacao.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -11,7 +12,7 @@ from datetime import datetime
 
 LEITURAS_PARA_ALERTA = 3
 EXCESSO_CRITICO_TEMPERATURA = 2.0  # graus alem do limite
-EXCESSO_CRITICO_UMIDADE = 10.0     # pontos percentuais alem do limite
+EXCESSO_CRITICO_UMIDADE = 10.0  # pontos percentuais alem do limite
 
 
 @dataclass(frozen=True)
@@ -114,22 +115,26 @@ def processar_leitura(disp: Dispositivo, leitura: Leitura, recebida_em: datetime
     checks = _verificacoes(disp.faixa, leitura)
     temp_ok = not any(fora for tipo, (fora, _, _) in checks.items() if tipo.startswith("TEMPERATURA"))
 
-    eventos: list[Evento] = [(
-        "TemperaturaAtualizada",
-        {
-            **disp.vinculo(),
-            "temperatura": leitura.temperatura,
-            "umidade": leitura.umidade,
-            "bateria": leitura.bateria,
-            "dentroDaFaixa": temp_ok,
-        },
-    )]
+    eventos: list[Evento] = [
+        (
+            "TemperaturaAtualizada",
+            {
+                **disp.vinculo(),
+                "temperatura": leitura.temperatura,
+                "umidade": leitura.umidade,
+                "bateria": leitura.bateria,
+                "dentroDaFaixa": temp_ok,
+            },
+        )
+    ]
 
     if leitura.latitude is not None and leitura.longitude is not None:
-        eventos.append((
-            "PosicaoAtualizada",
-            {**disp.vinculo(), "latitude": leitura.latitude, "longitude": leitura.longitude},
-        ))
+        eventos.append(
+            (
+                "PosicaoAtualizada",
+                {**disp.vinculo(), "latitude": leitura.latitude, "longitude": leitura.longitude},
+            )
+        )
 
     for tipo, (fora, valor, limite) in checks.items():
         ativa = disp.ativas.get(tipo)
@@ -149,36 +154,42 @@ def processar_leitura(disp: Dispositivo, leitura: Leitura, recebida_em: datetime
                     valor_extremo=disp.extremo_fora[tipo],
                 )
                 disp.ativas[tipo] = ativa
-                eventos.append((
-                    "AlertaTemperatura",
-                    {
-                        "alertId": ativa.alert_id,
-                        **disp.vinculo(),
-                        "tipo": tipo,
-                        "valor": valor,
-                        "limiteMin": disp.faixa.temp_min if tipo != "UMIDADE_ALTA" else None,
-                        "limiteMax": disp.faixa.umidade_max if tipo == "UMIDADE_ALTA" else disp.faixa.temp_max,
-                        "tipoCarga": disp.tipo_carga,
-                        "severidade": _severidade(tipo, valor, limite),
-                        "inicioViolacao": _iso(ativa.inicio),
-                    },
-                ))
+                eventos.append(
+                    (
+                        "AlertaTemperatura",
+                        {
+                            "alertId": ativa.alert_id,
+                            **disp.vinculo(),
+                            "tipo": tipo,
+                            "valor": valor,
+                            "limiteMin": disp.faixa.temp_min if tipo != "UMIDADE_ALTA" else None,
+                            "limiteMax": disp.faixa.umidade_max if tipo == "UMIDADE_ALTA" else disp.faixa.temp_max,
+                            "tipoCarga": disp.tipo_carga,
+                            "severidade": _severidade(tipo, valor, limite),
+                            "inicioViolacao": _iso(ativa.inicio),
+                            "latitude": leitura.latitude,
+                            "longitude": leitura.longitude,
+                        },
+                    )
+                )
         else:
             disp.fora_seguidas[tipo] = 0
             if ativa:
                 del disp.ativas[tipo]
-                eventos.append((
-                    "AlertaTemperaturaEncerrado",
-                    {
-                        "alertId": ativa.alert_id,
-                        **disp.vinculo(),
-                        "tipo": tipo,
-                        "valorExtremo": ativa.valor_extremo,
-                        "inicioViolacao": _iso(ativa.inicio),
-                        "fimViolacao": _iso(leitura.timestamp),
-                        "duracaoSegundos": int((leitura.timestamp - ativa.inicio).total_seconds()),
-                    },
-                ))
+                eventos.append(
+                    (
+                        "AlertaTemperaturaEncerrado",
+                        {
+                            "alertId": ativa.alert_id,
+                            **disp.vinculo(),
+                            "tipo": tipo,
+                            "valorExtremo": ativa.valor_extremo,
+                            "inicioViolacao": _iso(ativa.inicio),
+                            "fimViolacao": _iso(leitura.timestamp),
+                            "duracaoSegundos": int((leitura.timestamp - ativa.inicio).total_seconds()),
+                        },
+                    )
+                )
 
     return eventos
 

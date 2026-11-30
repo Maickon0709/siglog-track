@@ -1,4 +1,5 @@
 # Pipeline do kit: Lint -> Unit Tests -> Build -> Security Scan -> Docker Build
+# Lint e testes repetem as regras do CI da plataforma (flake8 + black, pytest com cobertura >= 75%).
 name: CI
 
 on:
@@ -13,9 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
-      - run: pip install ruff==0.8.4
-      - run: ruff check src tests scripts
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install flake8 black
+      - run: flake8 src/ --max-line-length=120
+      - run: black --check src/
 
   tests:
     needs: lint
@@ -23,14 +25,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
+        with: { python-version: "3.11", cache: pip }
       - run: pip install -r requirements-dev.txt
-      - name: Unit
-        run: pytest tests/unit -v
-      - name: Integration
-        run: pytest tests/integration -v
-      - name: Contract
-        run: pytest tests/contract -v
+      - name: Unit + Integration + Contract (cobertura >= 75%)
+        run: PYTHONPATH=. pytest --cov=src --cov-report=term-missing --cov-fail-under=75 tests/
+      - name: OpenAPI 3.0 valido
+        run: python -c "import yaml; from openapi_spec_validator import validate; validate(yaml.safe_load(open('docs/openapi.yaml')))"
 
   build:
     needs: tests
@@ -38,13 +38,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "3.11" }
       - run: pip install -r requirements.txt
       - run: python -m compileall -q src
+      - uses: arduino/setup-arduino-cli@v2
       - name: Firmware ESP32 compila
         run: |
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=$HOME/bin sh
-          export PATH=$HOME/bin:$PATH
           arduino-cli config init
           arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
@@ -60,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Trivy (dependencias e segredos no codigo)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scanners: vuln,secret,misconfig
@@ -83,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t siglog-track:${{ github.sha }} .
       - name: Trivy (imagem Docker)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: siglog-track:${{ github.sha }}
           severity: HIGH,CRITICAL
