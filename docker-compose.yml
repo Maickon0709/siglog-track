@@ -1,16 +1,17 @@
 # Sobe o SIG-Log Track completo: servico + RabbitMQ + Prometheus + Grafana.
-#   docker compose up --build
+#   docker compose up -d --build
 services:
   track:
     build: .
     image: siglog-track:local
     ports:
-      - "8000:8000"     # API (/docs) e o ESP32 envia para http://<ip-do-pc>:8000/sensor-readings
+      - "8003:8003"     # API (/docs) e o ESP32 envia para http://<ip-do-pc>:8003/sensor-readings
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
-      CONSUMIR_WMS: "true"
+      RABBITMQ_EXCHANGE: siglog.events
+      CONSUMIR_EVENTOS: "true"   # fila track.eventos (WMS, Fleet, People), criada pelo proprio Track
       DEVICE_API_KEY: ${DEVICE_API_KEY:-troque-esta-chave}
-      SQUAD_API_KEYS: ${SQUAD_API_KEYS:-wms=dev-wms,fleet=dev-fleet,finance=dev-finance,people=dev-people,crm=dev-crm,track=dev-track}
+      SQUAD_API_KEYS: ${SQUAD_API_KEYS:-wms=dev-wms,fleet=dev-fleet,finance=dev-finance,people=dev-people,customer=dev-customer,track=dev-track}
       OFFLINE_SEGUNDOS: "60"
     depends_on:
       rabbitmq-definicoes:
@@ -26,8 +27,8 @@ services:
       interval: 10s
       retries: 10
 
-  # Importa exchanges, filas (com DLQ) e bindings de monitoring/rabbitmq/definitions.json.
-  # A importacao pela API soma as definicoes as que ja existem (ex.: as do WMS) sem apagar nada.
+  # Demonstracao: cria o exchange siglog.events e filas demo.fleet/demo.finance/demo.customer que fazem o papel
+  # dos outros squads, para ver os eventos do Track chegando (monitoring/rabbitmq/definitions.json).
   rabbitmq-definicoes:
     image: curlimages/curl:8.11.1
     depends_on:

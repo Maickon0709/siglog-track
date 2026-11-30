@@ -1,35 +1,51 @@
-# 01 — Visão do Produto
+# 01 — Visão do Produto (`siglog-track`)
 
-## Declaração de visão
-**Para** operadores logísticos e clientes que transportam cargas sensíveis (vacinas, alimentos resfriados e congelados),
-**que** precisam saber onde a carga está e se ela continua dentro das condições adequadas,
-**o SIG-Log Track** é um serviço de rastreamento e telemetria IoT
-**que** recebe dados de sensores físicos em tempo real, detecta quebras na cadeia fria e avisa os outros módulos da plataforma,
-**diferente de** planilhas e registradores de temperatura lidos só na chegada,
-**nosso produto** detecta o problema durante a viagem, a tempo de agir.
+- **Squad:** Squad 03 — Rastreamento de Cargas & Telemetria IoT
+- **Módulo:** `siglog-track`
+- **Integrantes:** ✏️ A PREENCHER (nome completo — papel: PO, Scrum Master, Dev, DevOps, QA)
 
-## Perguntas que o produto responde
-1. **Onde está a carga?** (posição atual e histórico)
-2. **A carga está dentro das condições adequadas?** (temperatura, umidade, bateria do sensor)
+## Problema de Negócio
+Cargas sensíveis (vacinas, alimentos resfriados e congelados) estragam quando a cadeia fria quebra durante a viagem.
+Hoje a operadora só descobre o problema **na entrega**, quando o cliente reclama ou o registrador de temperatura
+é lido. Não há prova de que a carga ficou na faixa certa, nem aviso a tempo de agir. A posição da carga também
+não fica visível para o cliente nem para a torre de controle.
 
-## Objetivos
-| Objetivo | Indicador |
-|---|---|
-| Detectar violação de temperatura rapidamente | Alerta publicado em até 30 s (3 leituras de 10 s) |
-| Evitar alarme falso | Pico isolado não gera alerta |
-| Integrar a plataforma | Fleet, Finance e CRM consomem os eventos sem acoplamento de código |
-| Ser observável | Logs, métricas e traces de cada leitura |
+**Declaração de visão.** Para operadores logísticos e clientes que transportam cargas sensíveis, o SIG-Log Track
+é um serviço de rastreamento e telemetria IoT. Ele recebe dados de **sensores físicos** (ESP32 + DHT22) em tempo
+real, detecta quebras na cadeia fria e avisa os outros módulos da plataforma. Ao contrário de planilhas e
+registradores lidos só na chegada, o Track detecta o problema **durante a viagem**.
 
-## Escopo
-**Dentro:** cadastro de dispositivos, recepção de telemetria, detecção de anomalias (temperatura, umidade, dispositivo offline, fora de rota), alertas, histórico e consultas.
-**Fora:** roteirização (Fleet), cobrança de multas e indenizações (Finance), notificação ao cliente final (CRM).
+## Público-Alvo e Personas
+| Persona | Perfil | Objetivo | Dor | Como o Track ajuda |
+| --- | --- | --- | --- | --- |
+| **Carla**, operadora da torre de controle | 32 anos, monitora 40 caminhões por turno | Saber na hora quando uma carga sai da temperatura | Descobre o problema quando o cliente reclama | Dashboard Grafana com temperatura ao vivo e `SensorTemperaturaAlerta` |
+| **Rafael**, gerente de qualidade de um laboratório (cliente) | 45 anos, responde pela integridade das vacinas | Comprovar que a carga ficou entre 2 e 8 °C | Precisa de evidência para auditoria da ANVISA | Histórico por carga e alertas com duração (`GET /shipments/{id}/history`, `/alerts`) |
+| **João**, motorista | 50 anos, usa o celular nas paradas | Ser avisado antes que a carga estrague | Não tem visibilidade do baú | O Fleet recebe `SensorTemperaturaAlerta` e avisa o motorista |
 
-## Project Charter
-| Item | Conteúdo |
-|---|---|
-| Squad | 03 — SIG-Log Track |
-| Integrantes | ✏️ A PREENCHER (nome — papel: PO, Scrum Master, Dev, DevOps, QA) |
-| Patrocinador | Professor da disciplina de Análise de Sistemas II |
-| Prazo | Encontro 16 (Demoday) — Release v1.0.0 |
-| Principais riscos | Hardware atrasar, integração com outros squads sem contrato fechado, rede Wi-Fi instável na apresentação |
-| Mitigação | Simulador de sensor com o mesmo payload, contrato publicado cedo, roteador/celular próprio para a demo |
+### Matriz CSD
+| Certezas | Suposições | Dúvidas |
+| --- | --- | --- |
+| Cargas sensíveis têm faixa de temperatura definida | 3 leituras seguidas evitam alarme falso | Qual o intervalo ideal entre leituras? |
+| O sensor perde sinal em alguns trechos | O Finance usa a duração da violação no faturamento | Quem vincula o sensor à carga: WMS ou Fleet? |
+| Outros squads dependem dos nossos eventos | A operadora prefere alerta a relatório | ✏️ validar com entrevistas |
+
+### Solução de UX (protótipo)
+- Torre de controle: dashboard Grafana provisionado (`monitoring/grafana/dashboards/siglog-track.json`).
+- Telas do protótipo no Figma: ✏️ A PREENCHER (link).
+
+## Proposta de Valor e Objetivos
+| Objetivo | KPI |
+| --- | --- |
+| Detectar violação de temperatura rapidamente | `SensorTemperaturaAlerta` publicado em até 30 s (3 leituras de 10 s) |
+| Evitar alarme falso | Pico isolado não gera alerta (teste `test_monitoramento.py`) |
+| Integrar a plataforma | Fleet, WMS, Finance, Customer e People consomem os eventos só pelo contrato corporativo |
+| Ser observável | Logs JSON, métricas Prometheus e dashboard Grafana de cada leitura |
+| Responder rápido | p95 < 300 ms no K6 |
+
+## Escopo Inicial (MVP) e Não-Escopo
+**Dentro:** cadastro e vínculo de sensores, recepção de telemetria (temperatura, umidade, bateria, GPS),
+detecção de violação e de sensor offline, `SensorTemperaturaAlerta`, `SinistroRegistrado`, histórico e consultas,
+status da carga a partir de `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada` e `MotoristaEscalado`.
+
+**Fora:** roteirização e aviso ao motorista (Fleet), cobrança e indenização (Finance), notificação ao cliente
+final (Customer), escala de motoristas (People), conferência no CD (WMS).

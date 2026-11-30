@@ -1,122 +1,127 @@
-# SIG-Log Track — Rastreamento de Cargas & Telemetria IoT (Squad 03)
+# Squad 03 — `siglog-track` (Rastreamento de Cargas & Telemetria IoT)
 
-Módulo da plataforma **SIG-Log** que responde: **"Onde está a carga?"** e **"A carga está dentro das condições adequadas?"**
+Módulo integrante da plataforma **SIG-Log** (ADS 4º Período — Análise de Sistemas II / Universo).
+Ele responde a duas perguntas: **"Onde está a carga?"** e **"A carga está dentro das condições adequadas?"**
 
-Um sensor físico (ESP32 + DHT22/DHT11) envia temperatura, umidade, bateria e posição. O Track detecta as anomalias
-e publica eventos no RabbitMQ para o **Fleet (Squad 02)**, o **Finance (Squad 04)** e o **CRM (Squad 06)**.
+Um **sensor físico** (ESP32 + DHT22/DHT11) envia temperatura, umidade, bateria e posição. O Track detecta as
+anomalias e publica eventos corporativos no RabbitMQ para os outros squads.
 
+## Informações do Módulo
+- **Bounded Context:** Rastreamento de Cargas & Telemetria IoT
+- **Integrantes:** ✏️ A PREENCHER (nome completo — papel)
+- **Persistência Oficial:** MongoDB ([ADR-002](docs/adr/ADR-002-banco-de-dados.md)). O repositório atual roda em memória ⏳
+- **Porta Padrão (Dev):** `8003`
+- **Eventos Publicados:** `SensorTemperaturaAlerta`, `SinistroRegistrado` (+ extensões: `SensorUmidadeAlerta`, `SensorAlertaEncerrado`, `PosicaoAtualizada`, `DispositivoOffline`, `TemperaturaAtualizada`)
+- **Eventos Consumidos:** `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada`, `MotoristaEscalado`
+- **Stack:** Python 3.11, FastAPI, OpenAPI 3.0, RabbitMQ, Docker, pytest (≥ 75 %), Flake8/Black, Trivy, Prometheus + Grafana, K6
+
+```mermaid
+flowchart LR
+    ESP["ESP32 + DHT22"] -- "HTTP :8003" --> TRK["siglog-track"]
+    TRK -- "SensorTemperaturaAlerta\nSinistroRegistrado" --> BUS(("siglog.events"))
+    BUS -- "CargaRecebidaNoCD · CargaExpedida\nViagemIniciada · MotoristaEscalado" --> TRK
+    TRK -- "/metrics" --> PROM["Prometheus"] --> GRAF["Grafana"]
 ```
-ESP32 + DHT22 ──HTTP──► SIG-Log Track ──RabbitMQ (siglog.tracking.events)──► Frota · Financeiro · CRM
-WMS ──wms.carga.expedida.v1──► SIG-Log Track (status da carga)
-                              └── /metrics ──► Prometheus ──► Grafana
-```
 
-## Para os outros squads
-Vocês **não precisam do nosso código**, só do contrato e de uma **chave de API** (header `X-API-Key`),
-que o Squad 03 entrega para cada squad. Veja [Chaves de API](contracts/CONTRATO_EVENTOS.md#8-chaves-de-api-entre-squads).
-- Eventos: [`contracts/CONTRATO_EVENTOS.md`](contracts/CONTRATO_EVENTOS.md) + [`events.schema.json`](contracts/events.schema.json) + [`events.examples.json`](contracts/events.examples.json)
-- Filas e DLQs: [`monitoring/rabbitmq/definitions.json`](monitoring/rabbitmq/definitions.json) — mesma convenção do WMS
-- API REST: [`contracts/openapi.yaml`](contracts/openapi.yaml)
-- Consumidor de exemplo: [`scripts/consumidor.py`](scripts/consumidor.py)
+## Estrutura do Módulo
+| Pasta | Conteúdo |
+| --- | --- |
+| `docs/` | Documentação `01_product_vision.md` a `11_atam.md`, [`openapi.yaml`](docs/openapi.yaml), [`events/`](docs/events/) (exemplos) e [`adr/`](docs/adr/) |
+| `src/` | `domain/` · `application/` · `infrastructure/` · `api/` · `config/` |
+| `tests/` | `unit/` · `integration/` · `contract/` |
+| `contracts/` | [`events.schema.json`](contracts/events.schema.json) (JSON Schema dos eventos publicados) |
+| `monitoring/` | Prometheus, dashboard Grafana e filas de demonstração do RabbitMQ |
+| `firmware/` | Firmware Arduino do ESP32 |
+| `scripts/` | Simulador do sensor, consumidor de exemplo, teste ponta a ponta, K6, geradores de contrato |
 
-## Rodando
+## Como executar
 
-### 1. Pré-requisitos (uma vez)
+### 1. Pré-requisitos (uma vez, em Debian/Ubuntu)
 ```bash
-bash scripts/instalar_sistema.sh   # Docker + permissão na porta USB (pede sudo)
+bash scripts/instalar_sistema.sh   # Docker + compose + buildx + acesso à porta USB (pede sudo)
 ```
 Depois saia da sessão e entre de novo.
 
 ### 2. Subir tudo
 ```bash
-docker compose up --build    # sem o plugin buildx: DOCKER_BUILDKIT=0 docker build -t siglog-track:local . && docker compose up -d --no-build
+cp .env.example .env               # opcional: troque as chaves
+docker compose up -d --build
 ```
 | Serviço | Endereço |
-|---|---|
-| API + OpenAPI | http://localhost:8000/docs |
+| --- | --- |
+| API + OpenAPI 3.0 | http://localhost:8003/docs |
 | RabbitMQ | http://localhost:15672 (guest/guest) |
 | Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3000 (admin/admin) → pasta *SIG-Log* |
+| Grafana | http://localhost:3000 → pasta *SIG-Log* |
 
 ### 3. Vincular o sensor à carga
 ```bash
-curl -X POST localhost:8000/devices -H 'Content-Type: application/json' -H 'X-API-Key: dev-track' \
-  -d '{"deviceId":"IOT-001","shipmentId":"EXP-001","vehicleId":"VEI-042","tripId":"VIA-2026-0917","tipoCarga":"VACINA"}'
+curl -X POST localhost:8003/devices -H 'Content-Type: application/json' -H 'X-API-Key: dev-track' \
+  -d '{"deviceId":"IOT-001","shipmentId":"CRG-001","tipoCarga":"VACINA"}'
 ```
 Faixas padrão: VACINA 2–8 °C · RESFRIADO 0–7 °C / ≤ 90 % · CONGELADO ≤ −18 °C · AMBIENTE 15–30 °C / ≤ 70 %.
+Quando o Fleet publica `ViagemIniciada` com essa carga, o sensor herda a viagem e o veículo.
 
 ### 4. Ligar o sensor
 - **Físico:** veja [Firmware](#firmware-esp32).
 - **Simulado:** `python scripts/simular_sensor.py --falha`
 
-### 5. Teste de ponta a ponta
-Com o `docker compose up` rodando, confere sensor → filas → schema, o `CargaExpedida` do WMS, a DLQ,
-o Prometheus e o Grafana (25 verificações):
+### 5. Teste de ponta a ponta (demo)
+Com o compose no ar, o script confere o caminho sensor → eventos nas filas `demo.fleet`, `demo.finance` e
+`demo.customer` (validados contra o schema), o ciclo WMS → People → Fleet do status da carga, o sinistro,
+a DLQ, o Prometheus e o Grafana:
 ```bash
 python -m scripts.teste_ponta_a_ponta
 ```
 
-### 6. Ver os outros squads recebendo
-```bash
-pip install pika
-python scripts/consumidor.py financeiro
-python scripts/consumidor.py frota
-```
+## Para os outros squads
+Vocês não precisam do nosso código. Bastam o contrato e uma **chave de API** (header `X-API-Key`), que o Squad 03 entrega a cada squad por canal privado.
+- Eventos: [`docs/06_events.md`](docs/06_events.md), [`contracts/events.schema.json`](contracts/events.schema.json) e [`docs/events/`](docs/events/)
+- API REST: [`docs/openapi.yaml`](docs/openapi.yaml) ([`docs/05_api_contract.md`](docs/05_api_contract.md))
+- Consumidor de exemplo: [`scripts/consumidor.py`](scripts/consumidor.py)
 
 ## Firmware ESP32
-
 | Sensor DHT | ESP32 |
-|---|---|
+| --- | --- |
 | VCC / + | 3V3 |
 | DATA / OUT | GPIO 4 (D4) |
 | GND / − | GND |
 
-Os módulos em plaquinha de 3 pinos já têm o resistor de pull-up.
-
 ```bash
-cp firmware/sensor_esp32/config.example.h firmware/sensor_esp32/config.h   # preencha Wi-Fi, IP do PC e a chave
+cp firmware/sensor_esp32/config.example.h firmware/sensor_esp32/config.h   # Wi-Fi, IP do PC e a chave
 arduino-cli compile --fqbn esp32:esp32:esp32 firmware/sensor_esp32
 arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/sensor_esp32
 arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
 ```
-Com DHT11, troque `DHT_TIPO` para `DHT11` no `config.h`. O ESP32 e o PC precisam estar na mesma rede Wi-Fi.
+Com DHT11, troque `DHT_TIPO` para `DHT11` no `config.h`. O ESP32 e o PC precisam estar na mesma rede.
+O `config.h` tem a senha do Wi-Fi e **nunca** vai para o Git.
 
-## Desenvolvimento
+## Desenvolvimento e qualidade
+Os mesmos comandos do CI da plataforma, rodados dentro desta pasta:
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
+python3.11 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-ruff check src tests scripts
-pytest                                   # unit + integration + contract
-uvicorn src.api.main:app --reload        # API local sem Docker (RabbitMQ opcional)
-python -m scripts.exportar_openapi       # depois de mudar qualquer rota
+black src/ && flake8 src/ --max-line-length=120
+PYTHONPATH=. pytest --cov=src --cov-report=term-missing --cov-fail-under=75 tests/
+python -m scripts.exportar_openapi        # depois de mudar qualquer rota
+python -m scripts.gerar_contrato_eventos  # depois de mudar qualquer payload
 ```
-
-Fluxo de branches e PRs: [`docs/git_strategy.md`](docs/git_strategy.md).
-
-## Estrutura
-| Pasta | Conteúdo |
-|---|---|
-| `src/` | `api/` · `application/` · `domain/` · `infrastructure/` · `config/` |
-| `tests/` | `unit/` · `integration/` · `contract/` |
-| `contracts/` | OpenAPI e contrato de eventos |
-| `docs/` | Documentos 01–13, [ADRs](docs/adr/) e estratégia Git |
-| `firmware/` | Código do ESP32 |
-| `monitoring/` | Prometheus, dashboard Grafana e definições do RabbitMQ |
-| `scripts/` | Simulador, consumidor de exemplo, K6, instalação |
-| `.github/workflows/` | CI (lint, testes, build, Trivy, Sonar, docker) e CD (GHCR) |
 
 ## Status
 | Entrega | Situação |
-|---|---|
-| Sensor físico + gateway + eventos | ✅ |
-| Testes unit/integration/contract | ✅ 54 testes |
-| OpenAPI, catálogo de eventos, ADRs, docs | ✅ (campos ✏️ para o squad completar) |
-| Docker, Compose, CI/CD, Prometheus, Grafana | ✅ |
+| --- | --- |
+| Sensor físico + API + eventos no padrão corporativo | ✅ |
+| Consumo de `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada` e `MotoristaEscalado` | ✅ |
+| `SinistroRegistrado` (`POST /incidents`) | ✅ |
+| Testes unit/integration/contract (cobertura ≥ 75 %) | ✅ |
+| OpenAPI 3.0, docs 01–11, ADRs | ✅ (campos ✏️ para o squad completar) |
+| Docker (não-root, < 150 MB), Compose, Prometheus, Grafana | ✅ |
 | MongoDB | ⏳ hoje em memória |
-| Consumo do `CargaExpedida` (WMS) e UC09 status da carga | ✅ |
-| `CargaForaDaRota` | ⏳ |
-| OpenTelemetry + Jaeger, métricas HTTP | ⏳ |
+| OpenTelemetry + Jaeger | ⏳ |
 | Resultados do K6 | ⏳ |
 
-## Licença
-MIT — veja [LICENSE](LICENSE).
+## Referências Corporativas
+- [Catálogo de Eventos](../../corporate/event_catalog.md)
+- [Context Map Corporativo](../../corporate/context_map.md)
+- [Template de ADR](../../corporate/adr_template.md)
+- [Guia de Contribuição](../../CONTRIBUTING.md)

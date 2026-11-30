@@ -1,8 +1,9 @@
 """Repositorio em memoria.
 
 Para o projeto final, troque por uma implementacao MongoDB com os mesmos
-metodos (colecoes: dispositivos, leituras, alertas).
+metodos (colecoes: dispositivos, leituras, alertas, cargas, sinistros, processed_events).
 """
+
 from __future__ import annotations
 
 import threading
@@ -19,6 +20,8 @@ class RepositorioEmMemoria:
         self._historico: dict[str, deque] = defaultdict(lambda: deque(maxlen=historico_max))
         self._alertas: list[dict] = []
         self._cargas: dict[str, Carga] = {}
+        self._sinistros: list[dict] = []
+        self._motorista_por_viagem: dict[str, str] = {}
         self._eventos_processados: set[str] = set()
 
     def salvar_dispositivo(self, disp: Dispositivo) -> None:
@@ -42,17 +45,36 @@ class RepositorioEmMemoria:
     def encerrar_alerta(self, alert_id: str, dados: dict) -> None:
         for a in self._alertas:
             if a["alertId"] == alert_id:
-                a.update(status="ENCERRADO", fimViolacao=dados["fimViolacao"],
-                         duracaoSegundos=dados["duracaoSegundos"], valorExtremo=dados["valorExtremo"])
+                a.update(
+                    status="ENCERRADO",
+                    fimViolacao=dados["fimViolacao"],
+                    duracaoSegundos=dados["duracaoSegundos"],
+                    valorExtremo=dados["valorExtremo"],
+                )
 
     def alertas(self, shipment_id: str | None = None) -> list[dict]:
         return [a for a in self._alertas if shipment_id is None or a["shipmentId"] == shipment_id]
 
-    def carga(self, shipment_id: str) -> Carga | None:
-        return self._cargas.get(shipment_id)
+    def carga(self, carga_id: str) -> Carga | None:
+        return self._cargas.get(carga_id)
+
+    def cargas_da_viagem(self, viagem_id: str) -> list[Carga]:
+        return [c for c in self._cargas.values() if c.viagem_id == viagem_id]
 
     def salvar_carga(self, carga: Carga) -> None:
-        self._cargas[carga.shipment_id] = carga
+        self._cargas[carga.carga_id] = carga
+
+    def registrar_motorista(self, viagem_id: str, motorista_id: str) -> None:
+        self._motorista_por_viagem[viagem_id] = motorista_id
+
+    def motorista_da_viagem(self, viagem_id: str) -> str | None:
+        return self._motorista_por_viagem.get(viagem_id)
+
+    def registrar_sinistro(self, sinistro: dict) -> None:
+        self._sinistros.append(sinistro)
+
+    def sinistros(self, carga_id: str | None = None) -> list[dict]:
+        return [s for s in self._sinistros if carga_id is None or s["cargaId"] == carga_id]
 
     def evento_ja_processado(self, event_id: str) -> bool:
         return event_id in self._eventos_processados

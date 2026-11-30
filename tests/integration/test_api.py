@@ -1,11 +1,13 @@
 """Integracao: API -> servico -> repositorio -> publicador."""
+
 from tests.conftest import CHAVE
 
 
 def test_chave_invalida(ctx):
     client, _ = ctx
-    r = client.post("/sensor-readings", headers={"X-Device-Key": "errada"},
-                    json={"deviceId": "IOT-001", "temperatura": 5})
+    r = client.post(
+        "/sensor-readings", headers={"X-Device-Key": "errada"}, json={"deviceId": "IOT-001", "temperatura": 5}
+    )
     assert r.status_code == 401
 
 
@@ -26,8 +28,8 @@ def test_fluxo_completo(ctx, enviar):
         assert enviar(client, t, umidade=60, bateria=80, latitude=-23.55, longitude=-46.63).status_code == 202
     enviar(client, 5.0)
 
-    eventos = [m["event"] for m in pub.mensagens]
-    assert "AlertaTemperatura" in eventos and "AlertaTemperaturaEncerrado" in eventos
+    eventos = [m["eventType"] for m in pub.mensagens]
+    assert "SensorTemperaturaAlerta" in eventos and "SensorAlertaEncerrado" in eventos
     alertas = client.get("/alerts", params={"shipmentId": "EXP-001"}).json()
     assert alertas[0]["status"] == "ENCERRADO"
     assert client.get("/shipments/EXP-001/location").json()["latitude"] == -23.55

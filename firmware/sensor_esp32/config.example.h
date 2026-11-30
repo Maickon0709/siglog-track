@@ -6,7 +6,7 @@
 #define WIFI_SENHA     "SENHA_DA_REDE"
 
 // Gateway do SIG-Log Track (IP do computador que roda o docker compose)
-#define GATEWAY_URL    "http://192.168.0.10:8000/sensor-readings"
+#define GATEWAY_URL    "http://192.168.0.10:8003/sensor-readings"
 #define DEVICE_API_KEY "troque-esta-chave"   // igual a DEVICE_API_KEY do gateway
 
 // Identificacao do sensor (cadastrado no POST /devices)
@@ -24,8 +24,8 @@
 
 // GPS: sem modulo GPS, envia posicao fixa. Use 0 para nao enviar posicao.
 #define USAR_POSICAO_FIXA 1
-#define LATITUDE_FIXA  -23.5505
-#define LONGITUDE_FIXA -46.6333
+#define LATITUDE_FIXA  -8.0476
+#define LONGITUDE_FIXA -34.8770
 
 // Intervalo entre leituras (ms). DHT22 precisa de pelo menos 2000.
 #define INTERVALO_MS   10000

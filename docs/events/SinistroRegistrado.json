@@ -1,0 +1,18 @@
+{
+  "eventType": "SinistroRegistrado",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc001",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "sinistroId": "SIN-7A1C90D2",
+    "viagemId": "VGM-2026-0088",
+    "cargaId": "CRG-2026-0311",
+    "tipoSinistro": "AVARIA",
+    "latitude": -8.0476,
+    "longitude": -34.877,
+    "descricao": "Porta do bau aberta durante a viagem",
+    "boletimOcorrencia": null,
+    "registradoEm": "2026-10-15T19:02:10Z"
+  }
+}
