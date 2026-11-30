@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements-app.txt
 FROM python:3.11-slim
 WORKDIR /app
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall -y setuptools wheel pip \
     && useradd --create-home --shell /bin/bash appuser
 COPY --from=deps /install /usr/local
 COPY src ./src
