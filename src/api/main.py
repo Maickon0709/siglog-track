@@ -108,6 +108,7 @@ def criar_app(servico: ServicoTelemetria | None = None, iniciar_monitor: bool = 
                     settings.FILA_EVENTOS,
                     list(settings.EVENTOS_CONSUMIDOS),
                     servico.processar_evento_externo,
+                    {settings.EXCHANGE_WMS_LEGADO: settings.EVENTOS_WMS_LEGADO},
                 )
                 consumidor.iniciar()
         yield
@@ -199,6 +200,14 @@ def criar_app(servico: ServicoTelemetria | None = None, iniciar_monitor: bool = 
         if carga is None:
             raise HTTPException(404, "carga sem eventos do WMS ou do Fleet ainda")
         return carga
+
+    @app.get("/tracking/orders/{order_id}", tags=["consultas"], dependencies=[consulta])
+    def rastreamento_do_pedido(order_id: str):
+        """Rastreamento por pedido no formato que o portal do Customer (Squad 06) consome."""
+        rastreamento = servico.rastreamento_do_pedido(order_id)
+        if rastreamento is None:
+            raise HTTPException(404, "pedido sem carga rastreada")
+        return rastreamento
 
     @app.get("/shipments/{shipment_id}/location", tags=["consultas"], dependencies=[consulta])
     def localizacao(shipment_id: str):

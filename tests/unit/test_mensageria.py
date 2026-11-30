@@ -118,3 +118,51 @@ def test_erro_no_processamento_vai_para_dlq():
 
 def test_mensagem_ok_recebe_ack():
     assert tratar_mensagem(b'{"eventType": "X"}', lambda m: False) is True
+
+
+def test_topologia_tambem_escuta_o_exchange_do_wms():
+    canal = MagicMock()
+    declarar_topologia(
+        canal,
+        "siglog.events",
+        "siglog.events.dlx",
+        "track.eventos",
+        [],
+        {"siglog.wms.events": ["wms.carga.expedida.v1"]},
+    )
+    binds = {(c.args[0], c.args[1], c.kwargs["routing_key"]) for c in canal.queue_bind.call_args_list}
+    assert ("track.eventos", "siglog.wms.events", "wms.carga.expedida.v1") in binds
+
+
+def test_evento_no_formato_do_wms_vira_envelope_corporativo():
+    msg = ler_envelope(
+        {
+            "event": "CargaExpedida",
+            "version": 1,
+            "eventId": "7d1f9b3e",
+            "timestamp": "2026-10-12T14:30:00Z",
+            "correlationId": "PED-100",
+            "source": "wms",
+            "shipmentId": "EXP-001",
+            "orderIds": ["PED-100"],
+            "destination": "Recife - PE",
+        }
+    )
+    assert msg["eventType"] == "CargaExpedida" and msg["producer"] == "siglog-wms"
+    assert msg["occurredAt"] == "2026-10-12T14:30:00Z" and msg["version"] == "1"
+    assert msg["payload"]["cargaId"] == "EXP-001" and msg["payload"]["pedidoId"] == "PED-100"
+
+
+def test_mercadoria_recebida_do_wms_vira_carga_recebida_no_cd():
+    msg = ler_envelope(
+        {
+            "event": "MercadoriaRecebida",
+            "eventId": "1",
+            "timestamp": "2026-10-12T14:30:00Z",
+            "correlationId": "PED-100",
+            "source": "wms",
+            "cargoId": "CARGA-001",
+        }
+    )
+    assert msg["eventType"] == "CargaRecebidaNoCD"
+    assert msg["payload"] == {"cargaId": "CARGA-001", "pedidoId": "PED-100", "destino": None}

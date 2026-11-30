@@ -3,7 +3,8 @@
 
 - Saida: eventos internos (deviceId, shipmentId, ...) viram eventos corporativos
   (dispositivoId, cargaId, ...). AlertaTemperatura vira SensorTemperaturaAlerta.
-- Entrada: valida o envelope corporativo antes de qualquer regra de dominio.
+- Entrada: valida o envelope corporativo antes de qualquer regra de dominio. Eventos no formato
+  atual do WMS (`event`, `timestamp`, campos soltos) sao traduzidos para o envelope corporativo.
 """
 
 from __future__ import annotations
@@ -67,8 +68,30 @@ def para_corporativo(nome: str, dados: dict) -> tuple[str, dict]:
     }
 
 
+# Formato atual do siglog-wms (exchange siglog.wms.events) -> eventType corporativo.
+_EVENTOS_WMS = {"MercadoriaRecebida": "CargaRecebidaNoCD", "CargaExpedida": "CargaExpedida"}
+
+
+def _do_formato_wms(msg: dict) -> dict:
+    pedidos = msg.get("orderIds") or []
+    return {
+        "eventType": _EVENTOS_WMS.get(msg["event"], msg["event"]),
+        "version": str(msg.get("version", "1")),
+        "eventId": msg.get("eventId"),
+        "occurredAt": msg.get("timestamp"),
+        "producer": "siglog-wms",
+        "payload": {
+            "cargaId": msg.get("cargoId") or msg.get("shipmentId"),
+            "pedidoId": pedidos[0] if pedidos else msg.get("correlationId"),
+            "destino": msg.get("destination"),
+        },
+    }
+
+
 def ler_envelope(msg: dict) -> dict:
-    """Garante o contrato minimo corporativo e devolve a mensagem."""
+    """Garante o contrato minimo corporativo e devolve a mensagem (ja traduzida, se veio do WMS)."""
+    if "eventType" not in msg and msg.get("source") == "wms" and "event" in msg:
+        msg = _do_formato_wms(msg)
     faltando = [k for k in CHAVES_ENVELOPE if k not in msg]
     if faltando:
         raise EventoInvalido(f"envelope sem a(s) chave(s) {', '.join(faltando)}")

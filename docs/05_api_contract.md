@@ -17,6 +17,7 @@ falha se uma rota mudar sem regerar o arquivo. Com o serviço no ar, a documenta
 | `GET` | `/shipments/{cargaId}` | Status da carga (UC09) | 🔑 | `200`, `401`, `404` |
 | `GET` | `/shipments/{cargaId}/location` | Última posição | 🔑 | `200`, `401`, `404` |
 | `GET` | `/shipments/{cargaId}/history?limit=` | Histórico de leituras | 🔑 | `200`, `401`, `422` |
+| `GET` | `/tracking/orders/{pedidoId}` | Rastreamento por pedido para o portal do cliente (`status` + `events[]`, formato pedido pelo Customer) | 🔑 | `200`, `401`, `404` |
 | `GET` | `/alerts?shipmentId=` | Alertas ativos e encerrados | 🔑 | `200`, `401` |
 | `POST` | `/incidents` | Registra sinistro e publica `SinistroRegistrado` | 🔑 Fleet, Track | `201`, `401`, `403`, `422` |
 | `GET` | `/incidents?cargaId=` | Sinistros registrados | 🔑 | `200`, `401` |

@@ -142,3 +142,43 @@ def test_evento_invalido_vai_para_dlq(ctx, msg):
 def test_status_exige_chave_de_squad(ctx):
     client, _ = ctx
     assert client.get("/shipments/EXP-001", headers={"X-API-Key": ""}).status_code == 401
+
+
+def test_rastreamento_por_pedido_para_o_customer(ctx, enviar):
+    client, _ = ctx
+    servico = client.app.state.servico
+    assert client.get("/tracking/orders/PED-1").status_code == 404
+
+    servico.processar_evento_externo(RECEBIDA)
+    servico.processar_evento_externo(EXPEDIDA)
+    rastreio = client.get("/tracking/orders/PED-1").json()
+    assert rastreio["status"] == "PICKED_UP"
+    assert [e["description"] for e in rastreio["events"]][0] == "Carga recebida no centro de distribuicao"
+
+    servico.processar_evento_externo(VIAGEM)
+    assert client.get("/tracking/orders/PED-1").json()["status"] == "IN_TRANSIT"
+
+    for t in (12.0, 12.5, 13.0):
+        enviar(client, t)
+    rastreio = client.get("/tracking/orders/PED-1").json()
+    assert rastreio["status"] == "EXCEPTION"
+    assert any("TEMPERATURA_ALTA" in e["description"] for e in rastreio["events"])
+
+
+def test_carga_expedida_no_formato_atual_do_wms(ctx):
+    client, _ = ctx
+    servico = client.app.state.servico
+    legado = {
+        "event": "CargaExpedida",
+        "version": 1,
+        "eventId": "wms-legado-1",
+        "timestamp": "2026-10-12T14:30:00Z",
+        "correlationId": "PED-100",
+        "source": "wms",
+        "shipmentId": "EXP-001",
+        "orderIds": ["PED-100"],
+        "destination": "Recife - PE",
+    }
+    assert servico.processar_evento_externo(legado) is True
+    assert client.get("/shipments/EXP-001").json()["status"] == "EXPEDIDA"
+    assert client.get("/tracking/orders/PED-100").json()["status"] == "PICKED_UP"

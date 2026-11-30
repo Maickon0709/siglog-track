@@ -30,8 +30,18 @@ def tratar_mensagem(corpo: bytes, processar: Callable[[dict], bool]) -> bool:
         return False
 
 
-def declarar_topologia(canal, exchange: str, dlx: str, fila: str, routing_keys: list[str]) -> None:
-    """Exchange da plataforma + fila quorum do Track com DLQ e um binding por evento consumido."""
+def declarar_topologia(
+    canal,
+    exchange: str,
+    dlx: str,
+    fila: str,
+    routing_keys: list[str],
+    bindings_extras: dict[str, list[str]] | None = None,
+) -> None:
+    """Exchange da plataforma + fila quorum do Track com DLQ e um binding por evento consumido.
+
+    `bindings_extras` liga a mesma fila a exchanges de outros squads ({exchange: [routing keys]}).
+    """
     canal.exchange_declare(exchange, exchange_type="topic", durable=True)
     canal.exchange_declare(dlx, exchange_type="direct", durable=True)
     canal.queue_declare(f"{fila}.dlq", durable=True, arguments={"x-queue-type": "quorum"})
@@ -43,6 +53,10 @@ def declarar_topologia(canal, exchange: str, dlx: str, fila: str, routing_keys: 
     )
     for chave in routing_keys:
         canal.queue_bind(fila, exchange, routing_key=chave)
+    for outro_exchange, chaves in (bindings_extras or {}).items():
+        canal.exchange_declare(outro_exchange, exchange_type="topic", durable=True)
+        for chave in chaves:
+            canal.queue_bind(fila, outro_exchange, routing_key=chave)
 
 
 class ConsumidorRabbitMQ:
@@ -54,6 +68,7 @@ class ConsumidorRabbitMQ:
         fila: str,
         routing_keys: list[str],
         processar: Callable[[dict], bool],
+        bindings_extras: dict[str, list[str]] | None = None,
     ):
         self._params = pika.URLParameters(url)
         self._exchange = exchange
@@ -61,6 +76,7 @@ class ConsumidorRabbitMQ:
         self._routing_keys = routing_keys
         self._fila = fila
         self._processar = processar
+        self._bindings_extras = bindings_extras or {}
         self._parar = threading.Event()
         self._conn: pika.BlockingConnection | None = None
 
@@ -75,7 +91,9 @@ class ConsumidorRabbitMQ:
             try:
                 self._conn = pika.BlockingConnection(self._params)
                 canal = self._conn.channel()
-                declarar_topologia(canal, self._exchange, self._dlx, self._fila, self._routing_keys)
+                declarar_topologia(
+                    canal, self._exchange, self._dlx, self._fila, self._routing_keys, self._bindings_extras
+                )
                 canal.basic_qos(prefetch_count=20)
                 canal.basic_consume(self._fila, self._callback)
                 log.info("consumindo", extra={"evento": f"Consumindo {self._fila}"})

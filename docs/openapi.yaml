@@ -129,6 +129,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /tracking/orders/{order_id}:
+    get:
+      tags:
+      - consultas
+      summary: Rastreamento Do Pedido
+      description: Rastreamento por pedido no formato que o portal do Customer (Squad
+        06) consome.
+      operationId: rastreamento_do_pedido_tracking_orders__order_id__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /shipments/{shipment_id}/location:
     get:
       tags:

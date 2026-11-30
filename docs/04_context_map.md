@@ -20,13 +20,13 @@ flowchart LR
 ## Relacionamentos Upstream / Downstream
 | Contexto Parceiro | Direção | Padrão DDD | Canal | Contrato |
 | --- | --- | --- | --- | --- |
-| `siglog-wms` | Upstream | Published Language + ACL | RabbitMQ | consome `CargaRecebidaNoCD`, `CargaExpedida` |
+| `siglog-wms` | Upstream | Published Language + ACL | RabbitMQ | consome `CargaRecebidaNoCD`, `CargaExpedida` (e o formato atual do WMS em `siglog.wms.events`) |
 | `siglog-fleet` | Upstream | Published Language + ACL | RabbitMQ | consome `ViagemIniciada` |
 | `siglog-people` | Upstream | Published Language + ACL | RabbitMQ | consome `MotoristaEscalado` |
 | `siglog-fleet` | Downstream | Published Language | RabbitMQ | recebe `SensorTemperaturaAlerta`, `SinistroRegistrado` |
 | `siglog-wms` | Downstream | Published Language | RabbitMQ | recebe `SensorTemperaturaAlerta` |
 | `siglog-finance` | Downstream | Published Language | RabbitMQ | recebe `SinistroRegistrado` |
-| `siglog-customer` | Downstream | Published Language + Open Host Service | RabbitMQ + REST | recebe `SensorTemperaturaAlerta`, `SinistroRegistrado`; consulta `GET /shipments/{id}/location` |
+| `siglog-customer` | Downstream | Published Language + Open Host Service | RabbitMQ + REST | recebe `SensorTemperaturaAlerta`, `SinistroRegistrado`; consulta `GET /tracking/orders/{pedidoId}` (formato proposto pelo Customer) |
 | `siglog-people` | Downstream | Published Language | RabbitMQ | recebe `SinistroRegistrado` |
 | Sensor ESP32 | Upstream | Conformist | HTTP | o firmware segue o formato definido pelo Track |
 
@@ -40,3 +40,8 @@ flowchart LR
   `occurredAt`, `producer`, `payload`). Os tratadores leem só os campos do catálogo (`cargaId`, `viagemId`,
   `cargas[]`...). Evento fora do contrato vai para a DLQ, e evento de outro tipo é ignorado (ack).
 - `ViagemIniciada.cargas[]` aceita tanto `["CRG-1"]` quanto `[{"cargaId": "CRG-1"}]`, porque o catálogo não fixa o formato.
+- **Formato atual do WMS:** o PR do `siglog-wms` publica no exchange `siglog.wms.events` (routing keys
+  `wms.mercadoria.recebida.v1` e `wms.carga.expedida.v1`) com `event`, `timestamp`, `source` e campos soltos. O Track
+  também liga a fila `track.eventos` a esse exchange, e a ACL traduz para o envelope corporativo
+  (`MercadoriaRecebida` → `CargaRecebidaNoCD`; `cargoId`/`shipmentId` → `cargaId`; `orderIds[0]` → `pedidoId`).
+  Quando o WMS adotar o envelope corporativo, nada muda no domínio do Track.

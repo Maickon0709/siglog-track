@@ -61,6 +61,9 @@ class RepositorioEmMemoria:
     def cargas_da_viagem(self, viagem_id: str) -> list[Carga]:
         return [c for c in self._cargas.values() if c.viagem_id == viagem_id]
 
+    def cargas_do_pedido(self, pedido_id: str) -> list[Carga]:
+        return [c for c in self._cargas.values() if c.pedido_id == pedido_id]
+
     def salvar_carga(self, carga: Carga) -> None:
         self._cargas[carga.carga_id] = carga
 

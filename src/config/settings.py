@@ -21,6 +21,10 @@ EVENTOS_CONSUMIDOS = {
     "fleet.viagem_iniciada": "ViagemIniciada",
     "people.motorista_escalado": "MotoristaEscalado",
 }
+# O WMS ainda publica no proprio exchange, fora do envelope corporativo. O Track tambem escuta la
+# e a ACL traduz (MercadoriaRecebida -> CargaRecebidaNoCD, CargaExpedida -> CargaExpedida).
+EXCHANGE_WMS_LEGADO = os.getenv("RABBITMQ_EXCHANGE_WMS", "siglog.wms.events")
+EVENTOS_WMS_LEGADO = ["wms.mercadoria.recebida.v1", "wms.carga.expedida.v1"]
 
 DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "troque-esta-chave")
 OFFLINE_SEGUNDOS = int(os.getenv("OFFLINE_SEGUNDOS", "60"))

@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from src.domain.carga import Carga, exigir
+from src.domain.carga import EM_TRANSITO, Carga, exigir
 from src.domain.monitoramento import (
     FAIXAS_POR_TIPO,
     Dispositivo,
@@ -208,7 +208,7 @@ class ServicoTelemetria:
 
         Envelope ou payload invalido levanta EventoInvalido (a mensagem vai para a DLQ).
         """
-        ler_envelope(msg)
+        msg = ler_envelope(msg)
         event_type, event_id = msg["eventType"], msg["eventId"]
         tratador = self._tratadores.get(event_type)
         if tratador is None:
@@ -267,7 +267,50 @@ class ServicoTelemetria:
             carga.motorista_id = p["motoristaId"]
         return cargas
 
+    def rastreamento_do_pedido(self, pedido_id: str) -> dict | None:
+        """Visao do cliente final: status resumido e linha do tempo das cargas do pedido."""
+        with self.repo.lock:
+            cargas = self.repo.cargas_do_pedido(pedido_id)
+            if not cargas:
+                return None
+            eventos = []
+            excecao = False
+            for c in cargas:
+                if c.recebida_em:
+                    eventos.append(_evento(c.recebida_em, "Carga recebida no centro de distribuicao", c.cd_id))
+                if c.expedida_em:
+                    eventos.append(_evento(c.expedida_em, "Carga expedida do centro de distribuicao", c.cd_id))
+                if c.viagem_iniciada_em:
+                    eventos.append(_evento(c.viagem_iniciada_em, "Em transito", c.veiculo_id))
+                for a in self.repo.alertas(c.carga_id):
+                    excecao = excecao or a["status"] == "ATIVO"
+                    texto = f"Condicao fora do padrao: {a['tipo']} ({a['valor']})"
+                    eventos.append(_evento(a["inicioViolacao"], texto, _posicao(a)))
+                for s in self.repo.sinistros(c.carga_id):
+                    excecao = True
+                    eventos.append(_evento(s["registradoEm"], f"Sinistro registrado: {s['tipoSinistro']}", _posicao(s)))
+        if excecao:
+            status = "EXCEPTION"
+        elif any(c.status == EM_TRANSITO for c in cargas):
+            status = "IN_TRANSIT"
+        else:
+            status = "PICKED_UP"
+        return {"orderId": pedido_id, "status": status, "events": sorted(eventos, key=lambda e: e["timestamp"])}
+
     def status_carga(self, carga_id: str) -> dict | None:
         with self.repo.lock:
             carga = self.repo.carga(carga_id)
             return carga.para_dict() if carga else None
+
+
+def _evento(quando: str, descricao: str, local: str | None) -> dict:
+    evento = {"timestamp": quando, "description": descricao}
+    if local:
+        evento["location"] = local
+    return evento
+
+
+def _posicao(dados: dict) -> str | None:
+    if dados.get("latitude") is None:
+        return None
+    return f"{dados['latitude']:.4f},{dados['longitude']:.4f}"
