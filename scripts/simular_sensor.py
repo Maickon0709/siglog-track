@@ -55,7 +55,7 @@ def main():
         )
     )
 
-    lat, lon, i = -23.5505, -46.6333, 0
+    lat, lon, i = -8.0476, -34.8770, 0  # Recife
     while True:
         base = 5.0
         if a.falha and 5 <= i % 20 < 12:

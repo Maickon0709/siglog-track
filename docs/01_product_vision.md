@@ -27,11 +27,23 @@ registradores lidos só na chegada, o Track detecta o problema **durante a viage
 | --- | --- | --- |
 | Cargas sensíveis têm faixa de temperatura definida | 3 leituras seguidas evitam alarme falso | Qual o intervalo ideal entre leituras? |
 | O sensor perde sinal em alguns trechos | O Finance usa a duração da violação no faturamento | Quem vincula o sensor à carga: WMS ou Fleet? |
-| Outros squads dependem dos nossos eventos | A operadora prefere alerta a relatório | ✏️ validar com entrevistas |
+| Outros squads dependem dos nossos eventos | A operadora prefere alerta a relatório | O motorista quer o aviso por ligação ou por app? |
+
+> Validação: roteiro e registro das entrevistas em [`ux/roteiro_entrevistas.md`](ux/roteiro_entrevistas.md) ✏️ (aplicar e preencher).
 
 ### Solução de UX (protótipo)
-- Torre de controle: dashboard Grafana provisionado (`monitoring/grafana/dashboards/siglog-track.json`).
-- Telas do protótipo no Figma: ✏️ A PREENCHER (link).
+Protótipo navegável de média fidelidade em [`ux/prototipo.html`](ux/prototipo.html) (abrir no navegador), com dados no
+formato da API do Track:
+
+| Tela | Persona | Para quê |
+| --- | --- | --- |
+| ![Torre de controle](ux/tela-painel.png) **Torre de controle** | Carla | Todas as cargas em trânsito, temperatura e alertas em uma lista |
+| ![Detalhe da carga](ux/tela-carga.png) **Detalhe da carga** | Carla → João (via Fleet) | Alerta, gráfico com a faixa, posição, linha do tempo dos eventos e ação de registrar sinistro |
+| ![Auditoria](ux/tela-auditoria.png) **Auditoria** | Rafael | % do tempo na faixa, violações com duração e exportação para a ANVISA |
+
+Torre de controle em funcionamento hoje: dashboard Grafana provisionado (print com dados do simulador abaixo).
+
+![Dashboard Grafana do Track](ux/grafana-dashboard.png)
 
 ## Proposta de Valor e Objetivos
 | Objetivo | KPI |
