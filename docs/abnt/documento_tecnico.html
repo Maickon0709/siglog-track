@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SIG-Log Track: especificação arquitetural, modelagem DDD e documentação técnica</title>
+<!-- Fonte do documento ABNT. PDF gerado com: weasyprint documento_tecnico.html ../Documento_Tecnico_ABNT_SIGLOG_Track.pdf -->
+<style>
+@page {
+  size: A4;
+  margin: 3cm 2cm 2cm 3cm;
+}
+@page pre { }
+@page main {
+  @top-right {
+    content: counter(page);
+    font: 10pt "Liberation Sans", Arial, sans-serif;
+    vertical-align: top;
+    padding-top: 1.55cm;
+  }
+}
+@page rosto { counter-reset: page 1; }
+
+html { font: 12pt/1.5 "Liberation Sans", Arial, sans-serif; color: #000; }
+body { margin: 0; }
+.capa { page: capa; }
+.pre { page: pre; }
+.rosto { page: rosto; }
+.main { page: main; }
+.quebra { break-before: page; }
+
+p { text-align: justify; text-indent: 1.25cm; margin: 0 0 0 0; }
+p + p { margin-top: 0; }
+h1, h2, h3 { font-size: 12pt; margin: 0; line-height: 1.5; break-after: avoid; }
+h1 { font-weight: bold; text-transform: uppercase; margin: 0 0 18pt; }
+h2 { font-weight: normal; text-transform: uppercase; margin: 18pt 0 12pt; }
+h3 { font-weight: bold; margin: 18pt 0 12pt; }
+h1.centro { text-align: center; }
+section.primaria { break-before: page; }
+
+/* capa e folha de rosto */
+.capa, .rosto { text-align: center; font-weight: bold; text-transform: uppercase; position: relative; height: 24.6cm; }
+.capa .titulo, .rosto .titulo { position: absolute; top: 10cm; left: 0; right: 0; }
+.capa .titulo span, .rosto .titulo span { display: block; }
+.subtitulo { font-weight: normal; text-transform: none; }
+.local { position: absolute; bottom: 0; left: 0; right: 0; }
+.rosto { font-weight: normal; }
+.rosto .topo, .rosto .titulo { font-weight: bold; }
+.natureza { position: absolute; top: 14cm; left: 8cm; right: 0; text-align: justify; text-transform: none; font-size: 10pt; line-height: 1.15; }
+/* resumo */
+.resumo p { text-indent: 0; line-height: 1.5; }
+.chaves { margin-top: 12pt; text-indent: 0 !important; }
+
+/* sumario e listas */
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 0; }
+.toc a { color: #000; text-decoration: none; display: block; }
+.toc a::after { content: leader('.') target-counter(attr(href), page); }
+.toc .n1 a { font-weight: bold; text-transform: uppercase; }
+.toc .n2 a { text-transform: uppercase; }
+.toc .n3 a { font-weight: bold; }
+.siglas { width: 100%; border-collapse: collapse; }
+.siglas td { padding: 0 8pt 0 0; vertical-align: top; line-height: 1.5; border: 0; font-size: 12pt; }
+.siglas td:first-child { width: 3cm; }
+
+/* figuras e quadros */
+.fig, .qua { margin: 12pt 0; break-inside: avoid; }
+.legenda { text-align: center; font-size: 10pt; line-height: 1.15; margin-bottom: 4pt; }
+.fonte { font-size: 10pt; line-height: 1.15; margin-top: 4pt; text-align: left; }
+.fig svg { display: block; margin: 0 auto; width: 15.5cm; height: auto; }
+.fig img { display: block; margin: 0 auto; max-width: 100%; }
+table.q { width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.15; }
+table.q th, table.q td { border: 0.6pt solid #000; padding: 3pt 4pt; vertical-align: top; text-align: left; }
+table.q th { font-weight: bold; }
+code, .mono { font-family: "Liberation Mono", monospace; font-size: 9.5pt; }
+pre { font-family: "Liberation Mono", monospace; font-size: 8.5pt; line-height: 1.2; border: 0.6pt solid #000; padding: 6pt; white-space: pre-wrap; margin: 0; }
+
+ul.alineas { list-style: none; margin: 0 0 0 1.25cm; padding: 0; text-align: justify; }
+ul.alineas li { margin: 0; }
+.citacao { margin: 12pt 0 12pt 4cm; font-size: 10pt; line-height: 1.15; text-align: justify; text-indent: 0; }
+
+.refs p { text-indent: 0; text-align: left; line-height: 1.15; margin-bottom: 12pt; }
+</style>
+</head>
+<body>
+
+<!-- ===================== CAPA ===================== -->
+<div class="capa">
+  <div class="topo">Universidade Salgado de Oliveira – UNIVERSO<br>Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas</div>
+  <div style="margin-top:3cm" class="topo">Maickon Henrique Baptista dos Santos<br>Gabriel Felipe Santana dos Santos<br>Arthur Luiz dos Santos Ferreira da Silva</div>
+  <div class="titulo">
+    <span>SIG-Log Track: rastreamento de cargas e telemetria IoT</span>
+    <span class="subtitulo">especificação arquitetural, modelagem orientada ao domínio e documentação técnica do módulo <i>siglog-track</i> (Squad 03)</span>
+  </div>
+  <div class="local">Recife<br>2026</div>
+</div>
+
+<!-- ===================== FOLHA DE ROSTO ===================== -->
+<div class="rosto quebra">
+  <div class="topo">Maickon Henrique Baptista dos Santos<br>Gabriel Felipe Santana dos Santos<br>Arthur Luiz dos Santos Ferreira da Silva</div>
+  <div class="titulo">
+    <span>SIG-Log Track: rastreamento de cargas e telemetria IoT</span>
+    <span class="subtitulo" style="font-weight:normal">especificação arquitetural, modelagem orientada ao domínio e documentação técnica do módulo <i>siglog-track</i> (Squad 03)</span>
+  </div>
+  <div class="natureza">Trabalho apresentado à disciplina Análise de Sistemas II, do Curso Superior de Tecnologia em Análise e Desenvolvimento de Sistemas (4º período) da Universidade Salgado de Oliveira, como parte do Projeto Integrador da plataforma SIG-Log.</div>
+  <div class="local">Recife<br>2026</div>
+</div>
+
+<!-- ===================== RESUMO ===================== -->
+<div class="pre quebra resumo">
+  <h1 class="centro">Resumo</h1>
+  <p>Este trabalho descreve o módulo <i>siglog-track</i>, responsável pelo rastreamento de cargas e pela telemetria de Internet das Coisas (IoT) na plataforma logística SIG-Log, desenvolvida de forma colaborativa por seis squads. O problema tratado é a quebra da cadeia fria durante o transporte de cargas sensíveis, como vacinas e alimentos refrigerados, que hoje só é percebida na entrega. O módulo recebe leituras de um sensor físico (microcontrolador ESP32 com sensor DHT11 de temperatura e umidade), aplica a faixa adequada a cada tipo de carga, confirma a violação após três leituras consecutivas fora da faixa e publica eventos corporativos no RabbitMQ para os demais módulos. A modelagem segue o <i>Domain-Driven Design</i> (DDD), com linguagem ubíqua, contexto delimitado, agregados <i>Dispositivo</i> e <i>Carga</i>, entidade <i>Sinistro</i> e uma camada anticorrupção que traduz o modelo interno para a linguagem publicada da plataforma. A arquitetura é um microsserviço FastAPI organizado em camadas (API, aplicação, domínio e infraestrutura), integrado por REST e por mensageria, com cinco decisões arquiteturais registradas em ADR e avaliação pelo método ATAM. A documentação técnica cobre o contrato OpenAPI 3.0, o catálogo de eventos, a segurança por chaves de API, a observabilidade com Prometheus e Grafana, os 78 testes automatizados (cobertura de 91 %) e a execução com Docker Compose. Como resultado, o protótipo funcional detecta, em cerca de 30 segundos, uma violação real de temperatura e a comunica aos módulos de frota, armazém, finanças e cliente.</p>
+  <p class="chaves"><b>Palavras-chave:</b> rastreamento de cargas; Internet das Coisas; <i>Domain-Driven Design</i>; arquitetura de software; mensageria.</p>
+</div>
+
+<!-- ===================== LISTA DE FIGURAS ===================== -->
+<div class="pre quebra">
+  <h1 class="centro">Lista de figuras</h1>
+  <ul class="toc">
+    <li><a href="#f1">Figura 1 – Ciclo de vida do status da carga</a></li>
+    <li><a href="#f2">Figura 2 – Política de alerta por leituras consecutivas</a></li>
+    <li><a href="#f3">Figura 3 – Mapa de contexto do <i>siglog-track</i></a></li>
+    <li><a href="#f4">Figura 4 – Camadas do microsserviço e direção das dependências</a></li>
+    <li><a href="#f5">Figura 5 – Visão de implantação com Docker Compose</a></li>
+    <li><a href="#f6">Figura 6 – Fluxo de uma leitura fora da faixa</a></li>
+    <li><a href="#f7">Figura 7 – Painel do Track no Grafana</a></li>
+  </ul>
+  <h1 class="centro" style="margin-top:36pt">Lista de quadros</h1>
+  <ul class="toc">
+    <li><a href="#q1">Quadro 1 – Linguagem ubíqua do contexto</a></li>
+    <li><a href="#q2">Quadro 2 – Agregados, entidades e objetos de valor</a></li>
+    <li><a href="#q3">Quadro 3 – Faixas por tipo de carga</a></li>
+    <li><a href="#q4">Quadro 4 – Comandos e eventos de domínio</a></li>
+    <li><a href="#q5">Quadro 5 – Relacionamentos com outros contextos</a></li>
+    <li><a href="#q6">Quadro 6 – Atributos de qualidade e táticas</a></li>
+    <li><a href="#q7">Quadro 7 – Decisões arquiteturais (ADR)</a></li>
+    <li><a href="#q8">Quadro 8 – Cenários de avaliação ATAM</a></li>
+    <li><a href="#q9">Quadro 9 – Tecnologias utilizadas</a></li>
+    <li><a href="#q10">Quadro 10 – Endpoints da API REST</a></li>
+    <li><a href="#q11">Quadro 11 – Eventos publicados e consumidos</a></li>
+    <li><a href="#q12">Quadro 12 – Autorização por squad</a></li>
+    <li><a href="#q13">Quadro 13 – Métricas expostas ao Prometheus</a></li>
+    <li><a href="#q14">Quadro 14 – Testes automatizados</a></li>
+  </ul>
+</div>
+
+<!-- ===================== SIGLAS ===================== -->
+<div class="pre quebra">
+  <h1 class="centro">Lista de abreviaturas e siglas</h1>
+  <table class="siglas">
+    <tr><td>ACL</td><td><i>Anti-Corruption Layer</i> (camada anticorrupção)</td></tr>
+    <tr><td>ADR</td><td><i>Architecture Decision Record</i> (registro de decisão arquitetural)</td></tr>
+    <tr><td>AMQP</td><td><i>Advanced Message Queuing Protocol</i></td></tr>
+    <tr><td>ANVISA</td><td>Agência Nacional de Vigilância Sanitária</td></tr>
+    <tr><td>API</td><td><i>Application Programming Interface</i></td></tr>
+    <tr><td>ATAM</td><td><i>Architecture Tradeoff Analysis Method</i></td></tr>
+    <tr><td>CD</td><td>Centro de Distribuição</td></tr>
+    <tr><td>CI/CD</td><td>Integração e Entrega Contínuas</td></tr>
+    <tr><td>DDD</td><td><i>Domain-Driven Design</i> (projeto orientado ao domínio)</td></tr>
+    <tr><td>DLQ</td><td><i>Dead Letter Queue</i> (fila de mensagens rejeitadas)</td></tr>
+    <tr><td>GPS</td><td><i>Global Positioning System</i></td></tr>
+    <tr><td>HTTP</td><td><i>Hypertext Transfer Protocol</i></td></tr>
+    <tr><td>IoT</td><td><i>Internet of Things</i> (Internet das Coisas)</td></tr>
+    <tr><td>JSON</td><td><i>JavaScript Object Notation</i></td></tr>
+    <tr><td>MVP</td><td><i>Minimum Viable Product</i> (produto mínimo viável)</td></tr>
+    <tr><td>NTP</td><td><i>Network Time Protocol</i></td></tr>
+    <tr><td>OWASP</td><td><i>Open Worldwide Application Security Project</i></td></tr>
+    <tr><td>REST</td><td><i>Representational State Transfer</i></td></tr>
+    <tr><td>RF / RNF</td><td>Requisito Funcional / Requisito Não Funcional</td></tr>
+    <tr><td>STRIDE</td><td><i>Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege</i></td></tr>
+    <tr><td>UUID</td><td><i>Universally Unique Identifier</i></td></tr>
+  </table>
+</div>
+
+<!-- ===================== SUMARIO ===================== -->
+<div class="pre quebra">
+  <h1 class="centro">Sumário</h1>
+  <ul class="toc">
+    <li class="n1"><a href="#s1">1 Introdução</a></li>
+    <li class="n2"><a href="#s1-1">1.1 Contexto e problema</a></li>
+    <li class="n2"><a href="#s1-2">1.2 Objetivos</a></li>
+    <li class="n2"><a href="#s1-3">1.3 Escopo do módulo</a></li>
+    <li class="n2"><a href="#s1-4">1.4 Organização do documento</a></li>
+    <li class="n1"><a href="#s2">2 Fundamentação teórica</a></li>
+    <li class="n2"><a href="#s2-1">2.1 Domain-Driven Design</a></li>
+    <li class="n2"><a href="#s2-2">2.2 Arquitetura em camadas e microsserviços</a></li>
+    <li class="n2"><a href="#s2-3">2.3 Integração por mensageria</a></li>
+    <li class="n2"><a href="#s2-4">2.4 Avaliação e registro de decisões arquiteturais</a></li>
+    <li class="n1"><a href="#s3">3 Modelagem orientada ao domínio</a></li>
+    <li class="n2"><a href="#s3-1">3.1 Domínio e contexto delimitado</a></li>
+    <li class="n2"><a href="#s3-2">3.2 Linguagem ubíqua</a></li>
+    <li class="n2"><a href="#s3-3">3.3 Agregados, entidades e objetos de valor</a></li>
+    <li class="n2"><a href="#s3-4">3.4 Regras de negócio e invariantes</a></li>
+    <li class="n2"><a href="#s3-5">3.5 Comandos e eventos de domínio</a></li>
+    <li class="n2"><a href="#s3-6">3.6 Mapa de contexto e camada anticorrupção</a></li>
+    <li class="n1"><a href="#s4">4 Especificação arquitetural</a></li>
+    <li class="n2"><a href="#s4-1">4.1 Requisitos e atributos de qualidade</a></li>
+    <li class="n2"><a href="#s4-2">4.2 Estilo arquitetural</a></li>
+    <li class="n2"><a href="#s4-3">4.3 Visão de implantação</a></li>
+    <li class="n2"><a href="#s4-4">4.4 Visão dinâmica: fluxo de um alerta</a></li>
+    <li class="n2"><a href="#s4-5">4.5 Decisões arquiteturais</a></li>
+    <li class="n2"><a href="#s4-6">4.6 Avaliação pelo método ATAM</a></li>
+    <li class="n1"><a href="#s5">5 Documentação técnica</a></li>
+    <li class="n2"><a href="#s5-1">5.1 Tecnologias e estrutura do repositório</a></li>
+    <li class="n2"><a href="#s5-2">5.2 Sensor físico e firmware</a></li>
+    <li class="n2"><a href="#s5-3">5.3 Contrato da API REST</a></li>
+    <li class="n2"><a href="#s5-4">5.4 Contrato de eventos</a></li>
+    <li class="n2"><a href="#s5-5">5.5 Segurança</a></li>
+    <li class="n2"><a href="#s5-6">5.6 Observabilidade</a></li>
+    <li class="n2"><a href="#s5-7">5.7 Qualidade, testes e integração contínua</a></li>
+    <li class="n2"><a href="#s5-8">5.8 Execução e implantação</a></li>
+    <li class="n1"><a href="#s6">6 Considerações finais</a></li>
+    <li class="n1"><a href="#ref">Referências</a></li>
+    <li class="n1"><a href="#apa">Apêndice A – Exemplo de evento publicado</a></li>
+  </ul>
+</div>
+
+<!-- ===================== TEXTO ===================== -->
+<div class="main">
+
+<section class="primaria" id="s1">
+<h1>1 Introdução</h1>
+
+<h2 id="s1-1">1.1 Contexto e problema</h2>
+<p>A plataforma SIG-Log é um sistema integrado de gestão logística construído pela turma em seis módulos independentes, um por squad: armazém (<i>siglog-wms</i>), frota (<i>siglog-fleet</i>), rastreamento (<i>siglog-track</i>), finanças (<i>siglog-finance</i>), pessoas (<i>siglog-people</i>) e portal do cliente (<i>siglog-customer</i>). Os módulos conversam por um barramento de eventos comum, com um catálogo corporativo de eventos e um envelope de mensagem padronizado.</p>
+<p>Este documento trata do módulo do Squad 03, o <i>siglog-track</i>. Cargas sensíveis, como vacinas e alimentos resfriados ou congelados, se deterioram quando a temperatura sai da faixa adequada durante o transporte. A Resolução RDC nº 430/2020 da ANVISA exige controle e registro das condições de temperatura no transporte de medicamentos (BRASIL, 2020). Hoje, porém, a operadora costuma descobrir a quebra da cadeia fria apenas na entrega, quando o cliente reclama ou quando o registrador de temperatura é lido. Não há aviso a tempo de agir nem evidência organizada para auditoria, e a posição da carga não fica visível para o cliente nem para a torre de controle.</p>
+<p>Uma entrevista com um profissional de logística, realizada pela equipe em 30 de novembro de 2026, confirmou que a temperatura altera principalmente medicamentos e refrigerados, que o limite de alerta precisa ser configurável por carga e que o sensor não substitui a conferência na descarga: ele fornece a evidência para quem abre a carga decidir.</p>
+
+<h2 id="s1-2">1.2 Objetivos</h2>
+<p>O objetivo geral é especificar, modelar e implementar um serviço de rastreamento e telemetria IoT que detecte, durante a viagem, a violação das condições de transporte de uma carga e comunique o fato aos demais módulos da plataforma SIG-Log.</p>
+<p>Os objetivos específicos são:</p>
+<ul class="alineas">
+  <li>a) receber leituras de temperatura, umidade, bateria e posição de um sensor físico;</li>
+  <li>b) aplicar a faixa aceitável de acordo com o tipo de carga e evitar alarmes falsos;</li>
+  <li>c) publicar os eventos <i>SensorTemperaturaAlerta</i> e <i>SinistroRegistrado</i> no padrão corporativo;</li>
+  <li>d) acompanhar o status da carga a partir dos eventos dos módulos de armazém, frota e pessoas;</li>
+  <li>e) oferecer consultas REST de posição, histórico, alertas e rastreamento por pedido;</li>
+  <li>f) documentar as decisões de arquitetura e garantir qualidade com testes, segurança e observabilidade.</li>
+</ul>
+
+<h2 id="s1-3">1.3 Escopo do módulo</h2>
+<p>Fazem parte do produto mínimo viável o cadastro e o vínculo de sensores a cargas, a recepção de telemetria, a detecção de violação e de sensor sem comunicação, a publicação dos eventos de alerta e de sinistro, o histórico e as consultas, e a atualização do status da carga a partir dos eventos <i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i>, <i>ViagemIniciada</i> e <i>MotoristaEscalado</i>.</p>
+<p>Ficam fora do escopo, por pertencerem a outros contextos: a roteirização e o aviso ao motorista (frota), a cobrança e a indenização (finanças), a notificação ao cliente final (portal do cliente), a escala de motoristas (pessoas) e a conferência física no centro de distribuição (armazém).</p>
+
+<h2 id="s1-4">1.4 Organização do documento</h2>
+<p>A seção 2 apresenta os conceitos que fundamentam o trabalho. A seção 3 descreve a modelagem orientada ao domínio. A seção 4 traz a especificação arquitetural, com as decisões registradas e a avaliação pelo método ATAM. A seção 5 reúne a documentação técnica do módulo, e a seção 6 apresenta as considerações finais.</p>
+</section>
+
+<section class="primaria" id="s2">
+<h1>2 Fundamentação teórica</h1>
+
+<h2 id="s2-1">2.1 Domain-Driven Design</h2>
+<p>O <i>Domain-Driven Design</i> (DDD) propõe que o software reflita o modelo do negócio, construído junto com os especialistas do domínio (EVANS, 2003). Seus conceitos centrais são a <b>linguagem ubíqua</b>, vocabulário único usado na conversa e no código; o <b>contexto delimitado</b> (<i>bounded context</i>), fronteira dentro da qual um modelo tem significado preciso; e os blocos táticos: <b>entidades</b>, que têm identidade; <b>objetos de valor</b>, imutáveis e definidos pelos atributos; e <b>agregados</b>, grupos de objetos tratados como unidade de consistência.</p>
+<p>Vernon (2013) acrescenta os <b>eventos de domínio</b>, que registram fatos relevantes do negócio, e detalha os padrões de integração entre contextos, como a <b>linguagem publicada</b> (<i>published language</i>), o <b>serviço de host aberto</b> (<i>open host service</i>) e a <b>camada anticorrupção</b> (ACL), que protege o modelo de um contexto contra conceitos de outro. A técnica de <i>Event Storming</i> (BRANDOLINI, 2013) foi usada para levantar comandos, atores e eventos do domínio.</p>
+
+<h2 id="s2-2">2.2 Arquitetura em camadas e microsserviços</h2>
+<p>Martin (2017) defende que as regras de negócio fiquem no centro do sistema, sem depender de banco de dados, <i>framework</i> ou interface, de modo que as dependências apontem sempre para dentro. A arquitetura hexagonal (COCKBURN, 2005) expressa a mesma ideia com portas e adaptadores. Em uma arquitetura de microsserviços, cada serviço é implantado de forma independente e é dono dos seus dados (NEWMAN, 2021), o que combina com a divisão da plataforma em contextos delimitados.</p>
+
+<h2 id="s2-3">2.3 Integração por mensageria</h2>
+<p>A integração assíncrona por mensagens reduz o acoplamento temporal entre sistemas: o produtor publica sem conhecer os consumidores (HOHPE; WOOLF, 2003). Padrões como o <i>publish-subscribe</i>, a fila de mensagens rejeitadas (<i>dead letter channel</i>) e o consumidor idempotente garantem robustez quando a entrega é do tipo "pelo menos uma vez". O RabbitMQ implementa esses padrões com <i>exchanges</i> do tipo <i>topic</i>, filas de quórum e <i>dead letter exchanges</i> (RABBITMQ, 2026).</p>
+
+<h2 id="s2-4">2.4 Avaliação e registro de decisões arquiteturais</h2>
+<p>Bass, Clements e Kazman (2021) definem arquitetura como o conjunto de estruturas necessárias para raciocinar sobre o sistema, guiado por atributos de qualidade como disponibilidade, desempenho, segurança e manutenibilidade, em linha com o modelo de qualidade da ISO/IEC 25010 (INTERNATIONAL ORGANIZATION FOR STANDARDIZATION, 2011). O método ATAM avalia a arquitetura por meio de cenários de qualidade, identificando riscos, pontos de sensibilidade e <i>trade-offs</i> (KAZMAN; KLEIN; CLEMENTS, 2000). As decisões são registradas em ADR, documento curto com contexto, alternativas, decisão e consequências (NYGARD, 2011).</p>
+</section>
+
+<section class="primaria" id="s3">
+<h1>3 Modelagem orientada ao domínio</h1>
+
+<h2 id="s3-1">3.1 Domínio e contexto delimitado</h2>
+<p>O domínio da plataforma é a logística de cargas. O <i>siglog-track</i> corresponde ao contexto delimitado <b>Rastreamento de Cargas &amp; Telemetria IoT</b> e responde a duas perguntas de negócio: "onde está a carga?" e "a carga está dentro das condições adequadas?". Trata-se de um subdomínio central (<i>core</i>) para a proposta de valor da plataforma, porque é a única fonte de evidência sobre a condição física da carga em trânsito.</p>
+
+<h2 id="s3-2">3.2 Linguagem ubíqua</h2>
+<p>Os termos do Quadro 1 são usados igualmente na conversa da equipe, na documentação e no código-fonte.</p>
+<div class="qua" id="q1">
+  <div class="legenda">Quadro 1 – Linguagem ubíqua do contexto</div>
+  <table class="q">
+    <tr><th style="width:22%">Termo</th><th>Definição no contexto <i>siglog-track</i></th></tr>
+    <tr><td>Dispositivo</td><td>Sensor físico (ESP32 + DHT11) identificado por <code>dispositivoId</code> (<code>deviceId</code> na API).</td></tr>
+    <tr><td>Leitura</td><td>Uma medição: temperatura, umidade, bateria, posição e horário.</td></tr>
+    <tr><td>Faixa</td><td>Limites aceitáveis de temperatura e umidade para um tipo de carga.</td></tr>
+    <tr><td>Violação</td><td>Sequência de leituras fora da faixa.</td></tr>
+    <tr><td>Alerta</td><td>Violação confirmada por três leituras seguidas; publicado como <i>SensorTemperaturaAlerta</i>.</td></tr>
+    <tr><td>Severidade</td><td><code>ALERTA</code> (até 2 °C ou 10 pontos de umidade além do limite) ou <code>CRITICA</code> (acima disso). Na linguagem publicada, <code>MEDIA</code> e <code>ALTA</code>.</td></tr>
+    <tr><td>Offline</td><td>Sensor que não envia leituras há mais de 60 segundos.</td></tr>
+    <tr><td>Carga</td><td>Volume rastreado (<code>cargaId</code> no catálogo, <code>shipmentId</code> na API).</td></tr>
+    <tr><td>Status da carga</td><td>AGUARDANDO, RECEBIDA_NO_CD, EXPEDIDA ou EM_TRANSITO; o status só avança.</td></tr>
+    <tr><td>Sinistro</td><td>Ocorrência crítica em trânsito: acidente, roubo, avaria, extravio ou outro.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s3-3">3.3 Agregados, entidades e objetos de valor</h2>
+<p>O modelo tático tem dois agregados e uma entidade independente, apresentados no Quadro 2. O código do domínio fica em <code>src/domain/</code> e não importa nenhuma biblioteca de infraestrutura.</p>
+<div class="qua" id="q2">
+  <div class="legenda">Quadro 2 – Agregados, entidades e objetos de valor</div>
+  <table class="q">
+    <tr><th style="width:16%">Tipo</th><th style="width:15%">Classe</th><th style="width:22%">Arquivo</th><th>Invariantes</th></tr>
+    <tr><td>Agregado</td><td>Dispositivo</td><td><code>monitoramento.py</code></td><td>Um alerta ativo por tipo de violação; alerta só após três leituras seguidas; <i>DispositivoOffline</i> emitido uma única vez até o sensor voltar.</td></tr>
+    <tr><td>Agregado</td><td>Carga</td><td><code>carga.py</code></td><td>O status nunca retrocede, mesmo com eventos fora de ordem.</td></tr>
+    <tr><td>Entidade</td><td>Sinistro</td><td><code>sinistro.py</code></td><td>Tipo válido; sinistro de ROUBO exige boletim de ocorrência.</td></tr>
+    <tr><td>Objeto de valor</td><td>Leitura</td><td><code>monitoramento.py</code></td><td>Imutável.</td></tr>
+    <tr><td>Objeto de valor</td><td>Faixa</td><td><code>monitoramento.py</code></td><td>Imutável; possui padrão por tipo de carga.</td></tr>
+    <tr><td>Entidade interna</td><td>Violacao</td><td><code>monitoramento.py</code></td><td>Guarda o início e o valor extremo do alerta.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s3-4">3.4 Regras de negócio e invariantes</h2>
+<p>Cada carga recebe uma faixa padrão conforme o seu tipo (Quadro 3). A faixa pode ser sobrescrita no vínculo do sensor, atendendo ao que foi apontado na entrevista.</p>
+<div class="qua" id="q3">
+  <div class="legenda">Quadro 3 – Faixas por tipo de carga</div>
+  <table class="q">
+    <tr><th>Tipo de carga</th><th>Temperatura</th><th>Umidade máxima</th></tr>
+    <tr><td>VACINA</td><td>2 °C a 8 °C</td><td>–</td></tr>
+    <tr><td>RESFRIADO</td><td>0 °C a 7 °C</td><td>90 %</td></tr>
+    <tr><td>CONGELADO</td><td>até −18 °C</td><td>–</td></tr>
+    <tr><td>AMBIENTE</td><td>15 °C a 30 °C</td><td>70 %</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>O agregado <i>Carga</i> acompanha a etapa logística a partir de eventos de outros módulos. Como a mensageria entrega cada mensagem pelo menos uma vez e sem ordem garantida, o status só avança: um evento atrasado grava os seus dados, mas não faz o status voltar (Figura 1).</p>
+<div class="fig" id="f1">
+  <div class="legenda">Figura 1 – Ciclo de vida do status da carga</div>
+  <svg width="440" height="105" viewBox="0 0 440 105" font-family="Liberation Sans" font-size="8.5">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="40" width="82" height="26" rx="13"/><rect x="118" y="40" width="92" height="26" rx="13"/>
+      <rect x="244" y="40" width="78" height="26" rx="13"/><rect x="356" y="40" width="82" height="26" rx="13"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold"><text x="43" y="56">AGUARDANDO</text><text x="164" y="56">RECEBIDA_NO_CD</text><text x="283" y="56">EXPEDIDA</text><text x="397" y="56">EM_TRANSITO</text></g>
+    <g stroke="#000" stroke-width="0.8" marker-end="url(#a)"><line x1="84" y1="53" x2="117" y2="53"/><line x1="210" y1="53" x2="243" y2="53"/><line x1="322" y1="53" x2="355" y2="53"/></g>
+    <g text-anchor="middle" font-size="7.5"><text x="101" y="32">CargaRecebidaNoCD</text><text x="101" y="22">WMS</text>
+    <text x="227" y="32">CargaExpedida</text><text x="227" y="22">WMS</text><text x="339" y="32">ViagemIniciada</text><text x="339" y="22">Fleet</text>
+    <text x="372" y="86">MotoristaEscalado (People)</text><text x="372" y="96">registra o motorista</text></g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>O agregado <i>Dispositivo</i> aplica a política de alerta. Para evitar alarme falso por um pico isolado, a violação só é confirmada na terceira leitura consecutiva fora da faixa; como o sensor envia uma leitura a cada 10 segundos, o alerta sai em cerca de 30 segundos. Quando a condição normaliza, o alerta é encerrado e o evento informa a duração da violação (Figura 2). A severidade é CRITICA quando o valor passa mais de 2 °C do limite.</p>
+<div class="fig" id="f2">
+  <div class="legenda">Figura 2 – Política de alerta por leituras consecutivas</div>
+  <svg width="440" height="118" viewBox="0 0 440 118" font-family="Liberation Sans" font-size="8.5">
+    <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="30" width="70" height="30" rx="6"/><rect x="110" y="30" width="70" height="30" rx="6"/>
+      <rect x="218" y="30" width="70" height="30" rx="6"/><rect x="326" y="30" width="110" height="30" rx="6" stroke-width="1.6"/>
+    </g>
+    <g text-anchor="middle"><text x="37" y="49">Normal</text><text x="145" y="44">Fora da faixa</text><text x="145" y="54">1 leitura</text>
+    <text x="253" y="44">Fora da faixa</text><text x="253" y="54">2 leituras</text><text x="381" y="44" font-weight="bold">Alerta ativo</text><text x="381" y="54">SensorTemperaturaAlerta</text></g>
+    <g stroke="#000" stroke-width="0.8" fill="none" marker-end="url(#b)">
+      <line x1="72" y1="45" x2="109" y2="45"/><line x1="180" y1="45" x2="217" y2="45"/><line x1="288" y1="45" x2="325" y2="45"/>
+      <path d="M145,60 C145,82 37,82 37,61"/><path d="M381,60 C381,100 37,100 37,61"/>
+    </g>
+    <g text-anchor="middle" font-size="7.5"><text x="91" y="24">fora</text><text x="199" y="24">fora</text><text x="307" y="24">3ª fora</text>
+    <text x="150" y="76" text-anchor="start">volta à faixa (pico isolado, sem alerta)</text><text x="230" y="112">volta à faixa: SensorAlertaEncerrado com duracaoSegundos</text></g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>Além disso, um sensor sem comunicação por mais de 60 segundos gera o evento <i>DispositivoOffline</i> uma única vez, e um sinistro só é aceito com tipo válido; no caso de roubo, o boletim de ocorrência é obrigatório. As regras de domínio são funções puras, <code>processar_leitura()</code> e <code>verificar_offline()</code>, que recebem estado e leitura e devolvem eventos, sem acesso a rede ou banco.</p>
+
+<h2 id="s3-5">3.5 Comandos e eventos de domínio</h2>
+<p>O <i>Event Storming</i> resultou no mapeamento do Quadro 4, que relaciona quem age, o que é pedido, qual agregado decide e qual evento é publicado.</p>
+<div class="qua" id="q4">
+  <div class="legenda">Quadro 4 – Comandos e eventos de domínio</div>
+  <table class="q">
+    <tr><th>Ator</th><th>Comando</th><th>Agregado</th><th>Evento publicado ou efeito</th></tr>
+    <tr><td>WMS, Fleet ou operador</td><td>RegistrarDispositivo</td><td>Dispositivo</td><td>Vínculo do sensor com a carga</td></tr>
+    <tr><td>Sensor</td><td>EnviarLeitura</td><td>Dispositivo</td><td><i>TemperaturaAtualizada</i>, <i>PosicaoAtualizada</i></td></tr>
+    <tr><td>Política (3 leituras fora)</td><td>–</td><td>Dispositivo</td><td><b><i>SensorTemperaturaAlerta</i></b>, <i>SensorUmidadeAlerta</i></td></tr>
+    <tr><td>Política (volta à faixa)</td><td>–</td><td>Dispositivo</td><td><i>SensorAlertaEncerrado</i></td></tr>
+    <tr><td>Relógio (monitor)</td><td>VerificarOffline</td><td>Dispositivo</td><td><i>DispositivoOffline</i></td></tr>
+    <tr><td>Fleet ou operador</td><td>RegistrarSinistro</td><td>Sinistro</td><td><b><i>SinistroRegistrado</i></b></td></tr>
+    <tr><td>WMS (externo)</td><td><i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i></td><td>Carga</td><td>Status RECEBIDA_NO_CD e EXPEDIDA</td></tr>
+    <tr><td>Fleet (externo)</td><td><i>ViagemIniciada</i></td><td>Carga e Dispositivo</td><td>Status EM_TRANSITO; o sensor herda viagem e veículo</td></tr>
+    <tr><td>People (externo)</td><td><i>MotoristaEscalado</i></td><td>Carga</td><td>Motorista associado à viagem</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s3-6">3.6 Mapa de contexto e camada anticorrupção</h2>
+<p>A Figura 3 mostra como o <i>siglog-track</i> se relaciona com os outros contextos da plataforma, e o Quadro 5 classifica cada relação segundo os padrões do DDD.</p>
+<div class="fig" id="f3">
+  <div class="legenda">Figura 3 – Mapa de contexto do <i>siglog-track</i></div>
+  <svg width="440" height="250" viewBox="0 0 440 250" font-family="Liberation Sans" font-size="8.5">
+    <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="10" width="92" height="30"/><rect x="2" y="55" width="92" height="30"/><rect x="2" y="100" width="92" height="30"/>
+      <rect x="2" y="195" width="92" height="40" rx="4"/>
+      <rect x="160" y="150" width="120" height="85" stroke-width="1.8" fill="#eee"/>
+      <ellipse cx="220" cy="50" rx="70" ry="28"/>
+      <rect x="346" y="10" width="92" height="30"/><rect x="346" y="50" width="92" height="30"/><rect x="346" y="90" width="92" height="30"/>
+      <rect x="346" y="130" width="92" height="30"/><rect x="346" y="170" width="92" height="30"/>
+      <rect x="346" y="210" width="92" height="30" rx="4"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="48" y="29">siglog-wms</text><text x="48" y="74">siglog-fleet</text><text x="48" y="119">siglog-people</text>
+      <text x="48" y="212">Sensor ESP32</text><text x="48" y="224">+ DHT11</text>
+      <text x="220" y="185" font-weight="bold" font-size="10">siglog-track</text><text x="220" y="199">Rastreamento &amp;</text><text x="220" y="210">Telemetria IoT</text>
+      <text x="220" y="47" font-weight="bold">RabbitMQ</text><text x="220" y="59">exchange siglog.events</text>
+      <text x="392" y="29">siglog-fleet</text><text x="392" y="69">siglog-wms</text><text x="392" y="109">siglog-finance</text>
+      <text x="392" y="149">siglog-customer</text><text x="392" y="189">siglog-people</text><text x="392" y="229">Prometheus/Grafana</text>
+      <text x="48" y="148" font-size="7.5" font-style="italic">produtores (upstream)</text>
+      <text x="392" y="6" font-size="7.5" font-style="italic">consumidores (downstream)</text>
+    </g>
+    <g stroke="#000" stroke-width="0.8" fill="none" marker-end="url(#c)">
+      <line x1="94" y1="25" x2="152" y2="40"/><line x1="94" y1="70" x2="152" y2="56"/><line x1="94" y1="115" x2="160" y2="68"/>
+      <line x1="94" y1="215" x2="159" y2="215"/>
+      <line x1="205" y1="78" x2="205" y2="149"/><line x1="235" y1="149" x2="235" y2="79"/>
+      <line x1="290" y1="45" x2="345" y2="25"/><line x1="290" y1="52" x2="345" y2="65"/><line x1="285" y1="62" x2="345" y2="105"/>
+      <line x1="278" y1="68" x2="345" y2="145"/><line x1="268" y1="73" x2="345" y2="185"/>
+      <line x1="280" y1="225" x2="345" y2="225"/>
+    </g>
+    <g font-size="7"><text x="98" y="210">HTTP</text><text x="200" y="128" text-anchor="end">fila track.eventos</text><text x="240" y="110">alertas e</text><text x="240" y="119">sinistros</text><text x="296" y="236">/metrics</text></g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<div class="qua" id="q5">
+  <div class="legenda">Quadro 5 – Relacionamentos com outros contextos</div>
+  <table class="q">
+    <tr><th>Contexto</th><th>Direção</th><th>Padrão DDD</th><th>Canal e contrato</th></tr>
+    <tr><td>siglog-wms</td><td>Upstream</td><td>Linguagem publicada + ACL</td><td>RabbitMQ: <i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i> (inclusive no formato legado do WMS)</td></tr>
+    <tr><td>siglog-fleet</td><td>Upstream</td><td>Linguagem publicada + ACL</td><td>RabbitMQ: <i>ViagemIniciada</i></td></tr>
+    <tr><td>siglog-people</td><td>Upstream</td><td>Linguagem publicada + ACL</td><td>RabbitMQ: <i>MotoristaEscalado</i></td></tr>
+    <tr><td>siglog-fleet e siglog-wms</td><td>Downstream</td><td>Linguagem publicada</td><td>Recebem <i>SensorTemperaturaAlerta</i> (o Fleet também recebe <i>SinistroRegistrado</i>)</td></tr>
+    <tr><td>siglog-finance</td><td>Downstream</td><td>Linguagem publicada</td><td>Recebe <i>SinistroRegistrado</i> e <i>SensorAlertaEncerrado</i></td></tr>
+    <tr><td>siglog-customer</td><td>Downstream</td><td>Linguagem publicada + serviço de host aberto</td><td>Eventos + REST <code>GET /tracking/orders/{pedidoId}</code></td></tr>
+    <tr><td>siglog-people</td><td>Downstream</td><td>Linguagem publicada</td><td>Recebe <i>SinistroRegistrado</i></td></tr>
+    <tr><td>Sensor ESP32</td><td>Upstream</td><td>Conformista</td><td>HTTP: o firmware segue o formato definido pelo Track</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>A camada anticorrupção (<code>src/infrastructure/acl_corporativa.py</code>) separa o modelo interno da linguagem publicada da plataforma. Na saída, o domínio gera eventos com nomes internos, como <code>AlertaTemperatura</code>, <code>deviceId</code> e <code>shipmentId</code>, e a ACL os converte para o catálogo corporativo: <i>SensorTemperaturaAlerta</i> com <code>dispositivoId</code>, <code>cargaId</code>, <code>viagemId</code>, <code>temperaturaAtualC</code>, <code>limiteMinC</code> e <code>limiteMaxC</code>, e severidade MEDIA ou ALTA. Na entrada, antes de qualquer regra, a função <code>ler_envelope()</code> exige as seis chaves do envelope corporativo; um evento fora do contrato vai para a fila de rejeitados.</p>
+<p>A ACL também absorve diferenças entre os squads. O módulo de armazém publica hoje em um <i>exchange</i> próprio (<code>siglog.wms.events</code>) e com campos diferentes (<code>event</code>, <code>timestamp</code>, <code>cargoId</code>, <code>orderIds</code>). O Track liga a sua fila também a esse <i>exchange</i>, e a ACL traduz a mensagem para o envelope corporativo (por exemplo, <i>MercadoriaRecebida</i> se torna <i>CargaRecebidaNoCD</i>). Quando o armazém adotar o padrão corporativo, nada muda no domínio do Track.</p>
+</section>
+
+<section class="primaria" id="s4">
+<h1>4 Especificação arquitetural</h1>
+
+<h2 id="s4-1">4.1 Requisitos e atributos de qualidade</h2>
+<p>Os requisitos funcionais implementados cobrem o cadastro e o vínculo de sensores (RF-01), a recepção de leituras (RF-02), a aplicação da faixa por tipo de carga (RF-03), a publicação do alerta após três leituras (RF-04), o encerramento do alerta com duração (RF-05), a detecção de sensor offline (RF-06), as consultas de posição, histórico e alertas (RF-07), o status da carga a partir de eventos externos (RF-08) e o registro de sinistros (RF-09). Ficaram para evolução a detecção de carga fora da rota (RF-10) e o resumo da condição da carga na entrega (RF-11), este último sugerido na entrevista.</p>
+<p>Os requisitos não funcionais orientaram a arquitetura. O Quadro 6 relaciona os atributos de qualidade prioritários, em ordem de importância, com as táticas adotadas.</p>
+<div class="qua" id="q6">
+  <div class="legenda">Quadro 6 – Atributos de qualidade e táticas</div>
+  <table class="q">
+    <tr><th style="width:20%">Atributo</th><th style="width:36%">Requisito</th><th>Tática adotada</th></tr>
+    <tr><td>Disponibilidade</td><td>Nenhuma leitura pode se perder, porque a cadeia fria é auditada.</td><td>Leitura gravada antes de publicar; reconexão ao broker; DLQ para mensagens inválidas.</td></tr>
+    <tr><td>Desempenho</td><td>Latência p95 abaixo de 300 ms com 50 usuários virtuais; alerta em segundos.</td><td>Regra aplicada em memória; consumidores assíncronos.</td></tr>
+    <tr><td>Segurança</td><td>A localização da carga é dado sensível (risco de roubo).</td><td>Chave do sensor, chave por squad, validação estrita e contêiner sem <i>root</i>.</td></tr>
+    <tr><td>Manutenibilidade</td><td>Seis squads integrando ao mesmo tempo, com contrato estável.</td><td>Camadas, ACL, contrato versionado e testes de contrato.</td></tr>
+    <tr><td>Escalabilidade</td><td>Crescer de 10 para 10.000 sensores.</td><td>API sem estado e <i>exchange</i> do tipo <i>topic</i>.</td></tr>
+    <tr><td>Observabilidade</td><td>Ver a operação ao vivo durante a viagem.</td><td>Logs JSON, métricas Prometheus e painel Grafana.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s4-2">4.2 Estilo arquitetural</h2>
+<p>O módulo é um microsserviço organizado em camadas, inspirado na arquitetura limpa e hexagonal (MARTIN, 2017; COCKBURN, 2005). A camada de domínio está no centro e não depende de nenhuma outra; a camada de aplicação orquestra os casos de uso; a infraestrutura implementa os detalhes técnicos; e a API expõe o serviço por HTTP (Figura 4).</p>
+<div class="fig" id="f4">
+  <div class="legenda">Figura 4 – Camadas do microsserviço e direção das dependências</div>
+  <svg width="440" height="215" viewBox="0 0 440 215" font-family="Liberation Sans" font-size="8.5">
+    <defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="20" y="8" width="250" height="44"/><rect x="20" y="80" width="250" height="44"/>
+      <rect x="20" y="152" width="250" height="56" fill="#eee" stroke-width="1.6"/>
+      <rect x="310" y="8" width="128" height="200"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="145" y="25" font-weight="bold">API – src/api</text><text x="145" y="39">rotas FastAPI, schemas Pydantic, autenticação, OpenAPI</text>
+      <text x="145" y="97" font-weight="bold">Aplicação – src/application</text><text x="145" y="111">ServicoTelemetria: casos de uso</text>
+      <text x="145" y="171" font-weight="bold">Domínio – src/domain</text><text x="145" y="185">Dispositivo · Carga · Sinistro · Faixa · Leitura</text><text x="145" y="198">regras puras, sem dependências externas</text>
+      <text x="374" y="28" font-weight="bold">Infraestrutura</text><text x="374" y="40">src/infrastructure</text>
+      <text x="374" y="70">ACL corporativa</text><text x="374" y="90">publicador RabbitMQ</text><text x="374" y="110">consumidor + DLQ</text>
+      <text x="374" y="130">repositório</text><text x="374" y="150">métricas Prometheus</text>
+      <text x="374" y="185" font-size="7.5" font-style="italic">config: src/config</text>
+    </g>
+    <g stroke="#000" stroke-width="0.8" marker-end="url(#d)">
+      <line x1="145" y1="52" x2="145" y2="79"/><line x1="145" y1="124" x2="145" y2="151"/>
+      <line x1="270" y1="102" x2="309" y2="102"/>
+      <line x1="309" y1="180" x2="271" y2="180" stroke-dasharray="3,2"/>
+    </g>
+    <g font-size="7"><text x="275" y="96">usa</text><text x="276" y="175">implementa</text></g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>Com essa separação, as regras de alerta são testadas em milissegundos e sem rede, e trocar o repositório em memória pelo MongoDB, ou o broker de mensagens, afeta apenas a camada de infraestrutura.</p>
+
+<h2 id="s4-3">4.3 Visão de implantação</h2>
+<p>A solução sobe inteira com um único comando <code>docker compose up</code> (Figura 5). O contêiner do Track roda com usuário sem privilégios, imagem <i>slim</i> de cerca de 148 MB e verificação de saúde em <code>/health</code>. O sensor se comunica com o serviço por Wi-Fi na mesma rede local; na apresentação, a rede pode ser o roteador do celular, sem necessidade de internet.</p>
+<div class="fig" id="f5">
+  <div class="legenda">Figura 5 – Visão de implantação com Docker Compose</div>
+  <svg width="440" height="190" viewBox="0 0 440 190" font-family="Liberation Sans" font-size="8.5">
+    <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <rect x="110" y="4" width="328" height="182" fill="none" stroke="#000" stroke-width="0.8" stroke-dasharray="5,3"/>
+    <text x="118" y="17" font-size="7.5" font-style="italic">computador da equipe – docker compose</text>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="70" width="84" height="44" rx="4"/>
+      <rect x="130" y="60" width="120" height="64" stroke-width="1.6" fill="#eee"/>
+      <rect x="300" y="28" width="124" height="44"/><rect x="300" y="88" width="124" height="34"/><rect x="300" y="138" width="124" height="34"/>
+      <rect x="130" y="140" width="120" height="34"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="44" y="88">ESP32 + DHT11</text><text x="44" y="100" font-size="7.5">leitura a cada 10 s</text>
+      <text x="190" y="80" font-weight="bold">siglog-track</text><text x="190" y="93">FastAPI · Python 3.11</text><text x="190" y="105">porta 8003</text><text x="190" y="116" font-size="7.5">usuário appuser</text>
+      <text x="362" y="46" font-weight="bold">RabbitMQ</text><text x="362" y="58">5672 · painel 15672</text>
+      <text x="362" y="108">Prometheus · 9090</text><text x="362" y="158">Grafana · 3000</text>
+      <text x="190" y="155">Outros squads</text><text x="190" y="166" font-size="7.5">HTTP com X-API-Key</text>
+    </g>
+    <g stroke="#000" stroke-width="0.8" fill="none" marker-end="url(#e)">
+      <line x1="86" y1="92" x2="129" y2="92"/>
+      <line x1="250" y1="76" x2="299" y2="56"/><line x1="299" y1="44" x2="250" y2="66"/>
+      <line x1="299" y1="105" x2="251" y2="100"/><line x1="362" y1="138" x2="362" y2="123"/>
+      <line x1="190" y1="140" x2="190" y2="125"/>
+    </g>
+    <g font-size="7"><text x="90" y="86">HTTP</text><text x="90" y="128">X-Device-Key</text><text x="262" y="82">AMQP</text><text x="258" y="114">/metrics</text></g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s4-4">4.4 Visão dinâmica: fluxo de um alerta</h2>
+<p>A Figura 6 mostra o caminho de uma leitura fora da faixa, do sensor até os módulos consumidores. O sensor só fala HTTP e não precisa de credenciais do broker; o serviço valida a chave do dispositivo e os dados, grava a leitura no histórico, aplica a regra de domínio e, quando há alerta, publica o evento já traduzido pela ACL.</p>
+<div class="fig" id="f6">
+  <div class="legenda">Figura 6 – Fluxo de uma leitura fora da faixa</div>
+  <svg width="440" height="200" viewBox="0 0 440 200" font-family="Liberation Sans" font-size="8">
+    <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="2" width="70" height="22"/><rect x="95" y="2" width="70" height="22"/><rect x="188" y="2" width="70" height="22"/>
+      <rect x="281" y="2" width="70" height="22"/><rect x="368" y="2" width="70" height="22"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold"><text x="37" y="16">Sensor</text><text x="130" y="16">API</text><text x="223" y="16">Domínio</text><text x="316" y="16">ACL/Publicador</text><text x="403" y="16">RabbitMQ</text></g>
+    <g stroke="#000" stroke-width="0.5" stroke-dasharray="3,3"><line x1="37" y1="24" x2="37" y2="196"/><line x1="130" y1="24" x2="130" y2="196"/><line x1="223" y1="24" x2="223" y2="196"/><line x1="316" y1="24" x2="316" y2="196"/><line x1="403" y1="24" x2="403" y2="196"/></g>
+    <g stroke="#000" stroke-width="0.8" marker-end="url(#g)">
+      <line x1="37" y1="44" x2="129" y2="44"/>
+      <line x1="130" y1="68" x2="222" y2="68"/>
+      <line x1="223" y1="112" x2="315" y2="112"/>
+      <line x1="316" y1="140" x2="402" y2="140"/>
+      <line x1="130" y1="180" x2="38" y2="180" stroke-dasharray="3,2"/>
+    </g>
+    <path d="M223,76 h22 v14 h-21" fill="none" stroke="#000" stroke-width="0.8" marker-end="url(#g)"/>
+    <g font-size="7.5">
+      <text x="42" y="32">POST /sensor-readings</text><text x="42" y="40" font-size="7">X-Device-Key</text>
+      <text x="135" y="64">processar_leitura()</text>
+      <text x="249" y="86">3ª leitura fora</text>
+      <text x="228" y="108">AlertaTemperatura</text>
+      <text x="320" y="128" font-size="7">SensorTemperatura-</text><text x="320" y="136" font-size="7">Alerta (via ACL)</text>
+      <text x="320" y="160" font-size="7">RabbitMQ entrega a Fleet,</text><text x="320" y="169" font-size="7">WMS e Customer</text>
+      <text x="42" y="176">202 Accepted</text>
+    </g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s4-5">4.5 Decisões arquiteturais</h2>
+<p>As decisões mais relevantes foram registradas em ADR no repositório (<code>docs/adr/</code>), seguindo o modelo corporativo da plataforma (NYGARD, 2011). O Quadro 7 resume cada uma.</p>
+<div class="qua" id="q7">
+  <div class="legenda">Quadro 7 – Decisões arquiteturais (ADR)</div>
+  <table class="q">
+    <tr><th style="width:11%">ADR</th><th style="width:30%">Decisão</th><th>Alternativas descartadas e motivação</th></tr>
+    <tr><td>ADR-001</td><td>Microsserviço FastAPI em camadas DDD; o sensor fala só HTTP.</td><td>Script único (regra misturada com I/O) e hexagonal completa (cerimônia excessiva). As camadas deixam o domínio testável sem broker.</td></tr>
+    <tr><td>ADR-002</td><td>MongoDB como persistência oficial (implementação em andamento; hoje em memória com a mesma interface).</td><td>PostgreSQL (esquema rígido para leituras com campos opcionais) e InfluxDB (fora da pilha oficial). MongoDB oferece coleção de séries temporais e índice geoespacial.</td></tr>
+    <tr><td>ADR-003</td><td>REST para o sensor e as consultas; eventos corporativos via <code>siglog.events</code>, com ACL.</td><td>Tudo REST (acoplamento temporal) e tudo mensageria (credenciais do broker no ESP32). O modelo híbrido valida a leitura e desacopla os squads.</td></tr>
+    <tr><td>ADR-004</td><td>Logs JSON, Prometheus/Grafana e OpenTelemetry/Jaeger.</td><td>Só logs (sem tendência) e ELK (pesado para o laboratório). É a pilha oficial e sobe com o Compose.</td></tr>
+    <tr><td>ADR-005</td><td><code>X-Device-Key</code> no sensor e <code>X-API-Key</code> por squad.</td><td>Sem autenticação (inseguro) e mTLS com OAuth2 (pesado para o microcontrolador e o semestre).</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s4-6">4.6 Avaliação pelo método ATAM</h2>
+<p>A arquitetura foi avaliada por cenários de qualidade, conforme o método ATAM (KAZMAN; KLEIN; CLEMENTS, 2000). O Quadro 8 apresenta cada cenário, a tática que o atende, o risco identificado e o <i>trade-off</i> aceito.</p>
+<div class="qua" id="q8">
+  <div class="legenda">Quadro 8 – Cenários de avaliação ATAM</div>
+  <table class="q">
+    <tr><th style="width:15%">Atributo</th><th style="width:25%">Cenário</th><th style="width:22%">Tática</th><th style="width:20%">Risco</th><th>Trade-off</th></tr>
+    <tr><td>Disponibilidade</td><td>RabbitMQ cai durante a viagem; a leitura é aceita e salva.</td><td>Gravar antes de publicar; reconexão; métrica de falhas.</td><td>Eventos do período não chegam aos consumidores.</td><td>Simplicidade agora; padrão <i>Outbox</i> no futuro.</td></tr>
+    <tr><td>Disponibilidade</td><td>Mensagem malformada de outro squad; a fila continua andando.</td><td>ACL valida o envelope; rejeição sem reenfileirar, para a DLQ.</td><td>Mensagem na DLQ exige análise manual.</td><td>Robustez contra operação extra.</td></tr>
+    <tr><td>Desempenho</td><td>Pico de leituras; p95 abaixo de 300 ms.</td><td>Endpoint leve; consumidores assíncronos.</td><td>Trava global no repositório limita o paralelismo.</td><td>Simplicidade contra particionar por dispositivo.</td></tr>
+    <tr><td>Segurança</td><td>Leitura falsa ou consulta anônima; resposta 401 ou 403.</td><td>Chaves por header e validação Pydantic.</td><td>Chave estática precisa de rotação.</td><td>Cabe no ESP32, mas é menos forte que mTLS.</td></tr>
+    <tr><td>Manutenibilidade</td><td>O catálogo corporativo muda um campo; só a ACL muda.</td><td>ACL e testes de contrato.</td><td>Duas nomenclaturas, interna e corporativa.</td><td>Isolamento contra tradução extra.</td></tr>
+    <tr><td>Escalabilidade</td><td>De 10 para 10.000 sensores.</td><td>API sem estado; <i>exchange topic</i>.</td><td>Estado da violação ainda em memória.</td><td>Mover o estado para o MongoDB.</td></tr>
+    <tr><td>Consistência</td><td><i>ViagemIniciada</i> chega antes de <i>CargaExpedida</i>.</td><td>Status só avança; idempotência por <code>eventId</code>.</td><td>Dados de etapas atrasadas chegam depois.</td><td>Consistência eventual contra ordenação garantida.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+</section>
+
+<section class="primaria" id="s5">
+<h1>5 Documentação técnica</h1>
+
+<h2 id="s5-1">5.1 Tecnologias e estrutura do repositório</h2>
+<p>O Quadro 9 lista as tecnologias usadas e a função de cada uma no módulo.</p>
+<div class="qua" id="q9">
+  <div class="legenda">Quadro 9 – Tecnologias utilizadas</div>
+  <table class="q">
+    <tr><th style="width:30%">Tecnologia</th><th>Uso no módulo</th></tr>
+    <tr><td>Python 3.11, FastAPI 0.162, Uvicorn</td><td>Serviço HTTP, validação com Pydantic e geração do OpenAPI.</td></tr>
+    <tr><td>RabbitMQ 3 (biblioteca pika 1.3)</td><td>Publicação e consumo de eventos, fila de quórum e DLQ.</td></tr>
+    <tr><td>Prometheus e Grafana</td><td>Coleta de métricas e painel de monitoramento.</td></tr>
+    <tr><td>Docker e Docker Compose</td><td>Empacotamento e execução de todos os serviços.</td></tr>
+    <tr><td>pytest, pytest-cov, flake8, black</td><td>Testes automatizados, cobertura e padronização do código.</td></tr>
+    <tr><td>GitHub Actions e Trivy</td><td>Integração contínua, varredura de vulnerabilidades e publicação da imagem.</td></tr>
+    <tr><td>ESP32, DHT11 e Arduino (arduino-cli)</td><td>Sensor físico e firmware.</td></tr>
+    <tr><td>K6</td><td>Roteiros de teste de carga.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>O repositório está organizado nas pastas <code>src/</code> (código, nas camadas da Figura 4), <code>tests/</code> (testes de unidade, integração e contrato), <code>docs/</code> (documentação, contrato OpenAPI, exemplos de eventos e ADR), <code>contracts/</code> (JSON Schema dos eventos), <code>monitoring/</code> (configuração do Prometheus, do Grafana e das filas de demonstração), <code>firmware/</code> (código do ESP32) e <code>scripts/</code> (simulador do sensor, teste ponta a ponta, demonstração e geradores de contrato).</p>
+
+<h2 id="s5-2">5.2 Sensor físico e firmware</h2>
+<p>O protótipo usa uma placa ESP32 com sensor DHT11. O sensor é ligado com o pino positivo no 3V3, o negativo no GND e o de dados no GPIO 4. O firmware Arduino (<code>firmware/sensor_esp32/</code>) conecta ao Wi-Fi, sincroniza o relógio por NTP e, a cada 10 segundos, envia por HTTP um JSON com temperatura, umidade e posição para <code>POST /sensor-readings</code>, com o cabeçalho <code>X-Device-Key</code>. Se o relógio não sincronizar por falta de internet, o servidor usa o próprio horário, de modo que basta o sensor e o computador estarem na mesma rede local. O nome e a senha da rede ficam em <code>config.h</code>, arquivo que não é versionado; o script <code>scripts/gravar_sensor.sh</code> descobre o endereço do computador, atualiza a configuração e grava o firmware.</p>
+
+<h2 id="s5-3">5.3 Contrato da API REST</h2>
+<p>A especificação formal está em <code>docs/openapi.yaml</code>, no padrão OpenAPI 3.0.3 (OPENAPI INITIATIVE, 2020), gerada a partir do código. Um teste de contrato falha se uma rota mudar sem que o arquivo seja regerado. Com o serviço em execução, a documentação interativa fica em <code>http://localhost:8003/docs</code>. O Quadro 10 resume os <i>endpoints</i>.</p>
+<div class="qua" id="q10">
+  <div class="legenda">Quadro 10 – Endpoints da API REST</div>
+  <table class="q">
+    <tr><th style="width:9%">Método</th><th style="width:32%">Rota</th><th>Descrição</th><th style="width:18%">Autenticação</th></tr>
+    <tr><td>GET</td><td><code>/health</code></td><td>Verificação de saúde</td><td>Pública</td></tr>
+    <tr><td>GET</td><td><code>/metrics</code></td><td>Métricas Prometheus</td><td>Interna</td></tr>
+    <tr><td>POST</td><td><code>/sensor-readings</code></td><td>Leitura do sensor físico (202)</td><td>X-Device-Key</td></tr>
+    <tr><td>POST</td><td><code>/devices</code></td><td>Vincula sensor a carga, veículo e viagem (201)</td><td>WMS, Fleet, Track</td></tr>
+    <tr><td>GET</td><td><code>/devices/{deviceId}</code></td><td>Estado do sensor (online, alertas ativos)</td><td>Qualquer squad</td></tr>
+    <tr><td>GET</td><td><code>/shipments/{cargaId}</code></td><td>Status da carga</td><td>Qualquer squad</td></tr>
+    <tr><td>GET</td><td><code>/shipments/{cargaId}/location</code></td><td>Última posição</td><td>Qualquer squad</td></tr>
+    <tr><td>GET</td><td><code>/shipments/{cargaId}/history</code></td><td>Histórico de leituras (até 5.000)</td><td>Qualquer squad</td></tr>
+    <tr><td>GET</td><td><code>/tracking/orders/{pedidoId}</code></td><td>Rastreamento por pedido para o portal do cliente</td><td>Qualquer squad</td></tr>
+    <tr><td>GET</td><td><code>/alerts</code></td><td>Alertas ativos e encerrados</td><td>Qualquer squad</td></tr>
+    <tr><td>POST</td><td><code>/incidents</code></td><td>Registra sinistro e publica o evento (201)</td><td>Fleet, Track</td></tr>
+    <tr><td>GET</td><td><code>/incidents</code></td><td>Sinistros registrados</td><td>Qualquer squad</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>Os erros seguem o formato <code>{"detail": "..."}</code>: 401 para chave ausente ou inválida, 403 para squad sem permissão, 404 para sensor ou carga inexistente e 422 para falha de validação ou de regra de domínio, como um sinistro de roubo sem boletim de ocorrência.</p>
+
+<h2 id="s5-4">5.4 Contrato de eventos</h2>
+<p>Os eventos são publicados no <i>exchange</i> corporativo <code>siglog.events</code> (tipo <i>topic</i>, durável), com chave de roteamento <code>track.&lt;evento&gt;</code>. Todo evento usa o envelope corporativo com as chaves <code>eventType</code>, <code>version</code>, <code>eventId</code> (UUID v4), <code>occurredAt</code> (UTC, ISO 8601), <code>producer</code> e <code>payload</code>. O esquema formal está em <code>contracts/events.schema.json</code> (JSON Schema 2020-12), e um exemplo completo aparece no Apêndice A.</p>
+<div class="qua" id="q11">
+  <div class="legenda">Quadro 11 – Eventos publicados e consumidos</div>
+  <table class="q">
+    <tr><th style="width:28%">Evento</th><th style="width:13%">Sentido</th><th style="width:25%">Consumidores ou produtor</th><th>Quando</th></tr>
+    <tr><td><b>SensorTemperaturaAlerta</b></td><td>Publicado</td><td>Fleet, WMS, Customer</td><td>Três leituras seguidas fora da faixa de temperatura</td></tr>
+    <tr><td><b>SinistroRegistrado</b></td><td>Publicado</td><td>Fleet, Finance, Customer, People</td><td>Registro de sinistro em <code>POST /incidents</code></td></tr>
+    <tr><td>SensorUmidadeAlerta</td><td>Publicado</td><td>Fleet, Customer</td><td>Três leituras seguidas acima da umidade máxima</td></tr>
+    <tr><td>SensorAlertaEncerrado</td><td>Publicado</td><td>Finance, Customer</td><td>Condição normalizada; informa a duração</td></tr>
+    <tr><td>PosicaoAtualizada</td><td>Publicado</td><td>Fleet, Customer</td><td>Leitura com posição</td></tr>
+    <tr><td>DispositivoOffline</td><td>Publicado</td><td>Fleet</td><td>Sensor sem sinal por 60 segundos</td></tr>
+    <tr><td>CargaRecebidaNoCD</td><td>Consumido</td><td>WMS</td><td>Carga passa a RECEBIDA_NO_CD</td></tr>
+    <tr><td>CargaExpedida</td><td>Consumido</td><td>WMS</td><td>Carga passa a EXPEDIDA</td></tr>
+    <tr><td>ViagemIniciada</td><td>Consumido</td><td>Fleet</td><td>Carga passa a EM_TRANSITO; o sensor herda viagem e veículo</td></tr>
+    <tr><td>MotoristaEscalado</td><td>Consumido</td><td>People</td><td>Motorista associado à viagem</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>Os eventos consumidos chegam pela fila própria <code>track.eventos</code>, do tipo quórum, declarada pelo próprio Track. O consumo é idempotente: o <code>eventId</code> processado é registrado e uma mensagem repetida é confirmada sem reprocessar. Mensagens com JSON inválido, envelope incompleto ou campos obrigatórios ausentes são rejeitadas sem reenfileirar e seguem para a fila <code>track.eventos.dlq</code>, sem travar as demais.</p>
+
+<h2 id="s5-5">5.5 Segurança</h2>
+<p>A segurança foi analisada pelo modelo STRIDE (SHOSTACK, 2014) e pelo OWASP API Security Top 10 (OWASP, 2023). Os principais controles são: nenhum segredo no código (arquivos <code>.env</code> e <code>config.h</code> ignorados pelo Git); comparação de chaves em tempo constante (<code>hmac.compare_digest</code>); validação estrita de entrada com faixas físicas, como temperatura entre −60 °C e 100 °C; contêiner sem usuário <i>root</i>; e varredura de vulnerabilidades com Trivy no CI. A autorização segue o princípio do menor privilégio (Quadro 12).</p>
+<div class="qua" id="q12">
+  <div class="legenda">Quadro 12 – Autorização por squad</div>
+  <table class="q">
+    <tr><th style="width:30%">Quem</th><th style="width:25%">Como se autentica</th><th>O que pode fazer</th></tr>
+    <tr><td>Sensor ESP32</td><td><code>X-Device-Key</code></td><td>Apenas enviar leituras</td></tr>
+    <tr><td>WMS, Fleet, Track</td><td><code>X-API-Key</code> do squad</td><td>Consultar e vincular sensores</td></tr>
+    <tr><td>Fleet, Track</td><td><code>X-API-Key</code> do squad</td><td>Registrar sinistros</td></tr>
+    <tr><td>Finance, Customer, People</td><td><code>X-API-Key</code> do squad</td><td>Apenas consultas (escrita retorna 403)</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s5-6">5.6 Observabilidade</h2>
+<p>O serviço emite logs estruturados em JSON, um por linha, com <code>timestamp</code>, <code>level</code>, <code>service</code>, <code>event</code>, <code>eventId</code>, <code>cargaId</code> e <code>correlation_id</code>. As métricas são expostas em <code>/metrics</code> e coletadas pelo Prometheus a cada 5 segundos (Quadro 13). O painel do Grafana é provisionado automaticamente e mostra a temperatura ao vivo, os alertas, os sensores online e os eventos (Figura 7). O rastreamento distribuído com OpenTelemetry e Jaeger está planejado.</p>
+<div class="qua" id="q13">
+  <div class="legenda">Quadro 13 – Métricas expostas ao Prometheus</div>
+  <table class="q">
+    <tr><th style="width:48%">Métrica</th><th style="width:12%">Tipo</th><th>Uso</th></tr>
+    <tr><td><code>track_leituras_total</code></td><td>counter</td><td>Taxa de leituras por sensor</td></tr>
+    <tr><td><code>track_eventos_publicados_total</code></td><td>counter</td><td>Eventos publicados por tipo</td></tr>
+    <tr><td><code>track_eventos_consumidos_total</code></td><td>counter</td><td>Eventos de outros squads processados</td></tr>
+    <tr><td><code>track_erros_publicacao_total</code></td><td>counter</td><td>Falhas com o broker</td></tr>
+    <tr><td><code>track_alertas_ativos</code></td><td>gauge</td><td>Alertas em aberto</td></tr>
+    <tr><td><code>track_temperatura_celsius</code></td><td>gauge</td><td>Temperatura ao vivo</td></tr>
+    <tr><td><code>track_umidade_percent</code></td><td>gauge</td><td>Umidade ao vivo</td></tr>
+    <tr><td><code>track_dispositivos_online</code></td><td>gauge</td><td>Sensores online</td></tr>
+    <tr><td><code>track_chamadas_por_squad_total</code></td><td>counter</td><td>Uso da API por squad</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<div class="fig" id="f7">
+  <div class="legenda">Figura 7 – Painel do Track no Grafana</div>
+  <img src="../ux/grafana-dashboard.png" style="width:15.5cm">
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+
+<h2 id="s5-7">5.7 Qualidade, testes e integração contínua</h2>
+<p>O módulo tem 78 testes automatizados com pytest e cobertura de 91 % do código, acima do mínimo de 75 % exigido pela plataforma (Quadro 14). A camada de domínio tem 100 % de cobertura. O código segue o padrão do black e do flake8, com linhas de até 120 caracteres.</p>
+<div class="qua" id="q14">
+  <div class="legenda">Quadro 14 – Testes automatizados</div>
+  <table class="q">
+    <tr><th style="width:18%">Tipo</th><th style="width:36%">Arquivos</th><th>O que verificam</th></tr>
+    <tr><td>Unidade</td><td><code>test_monitoramento.py</code>, <code>test_sinistro.py</code>, <code>test_mensageria.py</code></td><td>Regras de alerta e de offline, pico isolado sem alerta, validação do sinistro, ACL e topologia do RabbitMQ.</td></tr>
+    <tr><td>Integração</td><td><code>test_api.py</code>, <code>test_autenticacao.py</code>, <code>test_eventos_consumidos.py</code></td><td>Rotas HTTP, respostas 401 e 403, status da carga, idempotência, DLQ e formato legado do WMS.</td></tr>
+    <tr><td>Contrato</td><td><code>test_contrato_eventos.py</code></td><td>Eventos validados contra o JSON Schema e OpenAPI publicado atualizado.</td></tr>
+    <tr><td>Ponta a ponta</td><td><code>scripts/teste_ponta_a_ponta.py</code></td><td>Com o Compose em execução: sensor, RabbitMQ, filas, Prometheus e Grafana.</td></tr>
+  </table>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
+<p>O pipeline de integração contínua no GitHub Actions executa, em sequência, análise estática, testes com cobertura, <i>build</i>, varredura de segurança com Trivy e construção da imagem Docker. A cada entrada na branch principal, um segundo pipeline publica a imagem no GitHub Container Registry. Roteiros de teste de carga com K6 estão prontos para os cenários <i>smoke</i> (1 usuário), carga (50 usuários) e estresse (até 200 usuários).</p>
+
+<h2 id="s5-8">5.8 Execução e implantação</h2>
+<p>Com Docker instalado, todo o ambiente sobe com <code>docker compose up -d --build</code>. Em seguida, o sensor é vinculado à carga por <code>POST /devices</code>, informando o dispositivo, a carga e o tipo de carga. A API fica em <code>http://localhost:8003/docs</code>, o painel do RabbitMQ na porta 15672, o Prometheus na 9090 e o Grafana na 3000. A configuração é feita por variáveis de ambiente, entre elas <code>APP_PORT</code> (8003), <code>RABBITMQ_URL</code>, <code>RABBITMQ_EXCHANGE</code> (<code>siglog.events</code>), <code>CONSUMIR_EVENTOS</code>, <code>DEVICE_API_KEY</code>, <code>SQUAD_API_KEYS</code> e <code>OFFLINE_SEGUNDOS</code> (60). As chaves de desenvolvimento servem apenas para o laboratório e devem ser trocadas em produção.</p>
+<p>Para a demonstração, o script <code>scripts/demo_viagem.py</code> publica, passo a passo, os eventos que os módulos de armazém, pessoas e frota enviariam, mostrando a carga passar por RECEBIDA_NO_CD, EXPEDIDA e EM_TRANSITO e, ao final, a visão do portal do cliente com a linha do tempo e o alerta de temperatura.</p>
+</section>
+
+<section class="primaria" id="s6">
+<h1>6 Considerações finais</h1>
+<p>O trabalho entregou um módulo funcional de rastreamento e telemetria IoT integrado à plataforma SIG-Log. Com um sensor físico real, o sistema detecta uma violação de temperatura em cerca de 30 segundos, publica o alerta no padrão corporativo e o torna visível no painel, nas consultas da API e no portal do cliente. A modelagem orientada ao domínio deixou as regras de negócio isoladas e testáveis, e a camada anticorrupção permitiu integrar com squads que ainda usam formatos diferentes sem contaminar o modelo do Track.</p>
+<p>Como limitações, o repositório ainda funciona em memória, de modo que reiniciar o contêiner apaga o estado; o rastreamento distribuído com OpenTelemetry e os resultados medidos do teste de carga ainda não foram concluídos; e as chaves trafegam sem HTTPS na rede do laboratório.</p>
+<p>Como trabalhos futuros, destacam-se: implementar a persistência em MongoDB definida no ADR-002; adotar o padrão <i>Outbox</i> para reenviar eventos após queda do broker; instrumentar o serviço com OpenTelemetry; executar e registrar os testes K6; detectar carga fora da rota (RF-10); e oferecer o resumo da condição da carga na entrega (RF-11), sugerido pela entrevista com o profissional de logística.</p>
+</section>
+
+<section class="primaria" id="ref">
+<h1 class="centro">Referências</h1>
+<div class="refs">
+<p>ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. <b>NBR 14724</b>: informação e documentação: trabalhos acadêmicos: apresentação. Rio de Janeiro: ABNT, 2011.</p>
+<p>BASS, L.; CLEMENTS, P.; KAZMAN, R. <b>Software architecture in practice</b>. 4. ed. Boston: Addison-Wesley, 2021.</p>
+<p>BRANDOLINI, A. <b>Introducing EventStorming</b>. Victoria: Leanpub, 2013.</p>
+<p>BRASIL. Agência Nacional de Vigilância Sanitária. Resolução RDC nº 430, de 8 de outubro de 2020. Dispõe sobre as Boas Práticas de Distribuição, Armazenagem e de Transporte de Medicamentos. <b>Diário Oficial da União</b>, Brasília, DF, 2020.</p>
+<p>COCKBURN, A. <b>Hexagonal architecture</b>. 2005. Disponível em: https://alistair.cockburn.us/hexagonal-architecture/. Acesso em: 30 nov. 2026.</p>
+<p>EVANS, E. <b>Domain-driven design</b>: tackling complexity in the heart of software. Boston: Addison-Wesley, 2003.</p>
+<p>HOHPE, G.; WOOLF, B. <b>Enterprise integration patterns</b>: designing, building, and deploying messaging solutions. Boston: Addison-Wesley, 2003.</p>
+<p>INTERNATIONAL ORGANIZATION FOR STANDARDIZATION. <b>ISO/IEC 25010</b>: systems and software engineering: systems and software quality requirements and evaluation (SQuaRE): system and software quality models. Geneva: ISO, 2011.</p>
+<p>KAZMAN, R.; KLEIN, M.; CLEMENTS, P. <b>ATAM</b>: method for architecture evaluation. Pittsburgh: Software Engineering Institute, Carnegie Mellon University, 2000. (Technical Report CMU/SEI-2000-TR-004).</p>
+<p>MARTIN, R. C. <b>Clean architecture</b>: a craftsman's guide to software structure and design. Boston: Prentice Hall, 2017.</p>
+<p>NEWMAN, S. <b>Building microservices</b>: designing fine-grained systems. 2. ed. Sebastopol: O'Reilly Media, 2021.</p>
+<p>NYGARD, M. <b>Documenting architecture decisions</b>. 2011. Disponível em: https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions. Acesso em: 30 nov. 2026.</p>
+<p>OPENAPI INITIATIVE. <b>OpenAPI Specification</b>: version 3.0.3. 2020. Disponível em: https://spec.openapis.org/oas/v3.0.3. Acesso em: 30 nov. 2026.</p>
+<p>OWASP. <b>OWASP API Security Top 10</b>: 2023. Disponível em: https://owasp.org/API-Security/editions/2023/en/0x11-t10/. Acesso em: 30 nov. 2026.</p>
+<p>RABBITMQ. <b>RabbitMQ documentation</b>: quorum queues and dead letter exchanges. 2026. Disponível em: https://www.rabbitmq.com/docs. Acesso em: 30 nov. 2026.</p>
+<p>SHOSTACK, A. <b>Threat modeling</b>: designing for security. Indianapolis: Wiley, 2014.</p>
+<p>VERNON, V. <b>Implementing domain-driven design</b>. Upper Saddle River: Addison-Wesley, 2013.</p>
+</div>
+</section>
+
+<section class="primaria" id="apa">
+<h1 class="centro">Apêndice A – Exemplo de evento publicado</h1>
+<p>Exemplo do evento <i>SensorTemperaturaAlerta</i> no envelope corporativo, conforme publicado pelo <i>siglog-track</i> no <i>exchange</i> <code>siglog.events</code> com a chave <code>track.sensor_temperatura_alerta</code>.</p>
+<pre style="margin-top:12pt">{
+  "eventType": "SensorTemperaturaAlerta",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc000",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "dispositivoId": "IOT-TEMP-402",
+    "viagemId": "VGM-2026-0088",
+    "cargaId": "CRG-2026-0311",
+    "temperaturaAtualC": 9.4,
+    "limiteMinC": 2.0,
+    "limiteMaxC": 8.0,
+    "latitude": -8.0476,
+    "longitude": -34.877,
+    "severidade": "MEDIA",
+    "tipo": "TEMPERATURA_ALTA",
+    "alertaId": "ALT-3f2b8c",
+    "veiculoId": "VEI-042",
+    "tipoCarga": "VACINA",
+    "inicioViolacao": "2026-10-15T18:44:52Z"
+  }
+}</pre>
+</section>
+
+</div>
+</body>
+</html>
