@@ -2,7 +2,7 @@
 
 - **Squad / Escopo:** `siglog-track`
 - **Data:** `2026-11-30`
-- **Autores:** `@Maickon0709` ✏️ (adicionar os demais integrantes)
+- **Autores:** `@Maickon0709`, `@thievery001`, `@Arthurluiz22k`
 
 ## Status
 

@@ -2,7 +2,7 @@
 
 - **Squad:** Squad 03 — Rastreamento de Cargas & Telemetria IoT
 - **Módulo:** `siglog-track`
-- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · ✏️ 3º integrante (✏️ papéis: PO, Scrum Master, Dev, DevOps, QA)
+- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · Arthur Luiz dos Santos Ferreira da Silva (GitHub: `@Maickon0709`, `@thievery001`, `@Arthurluiz22k`)
 
 ## Problema de Negócio
 Cargas sensíveis (vacinas, alimentos resfriados e congelados) estragam quando a cadeia fria quebra durante a viagem.

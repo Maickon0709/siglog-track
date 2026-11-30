@@ -8,7 +8,7 @@ anomalias e publica eventos corporativos no RabbitMQ para os outros squads.
 
 ## Informações do Módulo
 - **Bounded Context:** Rastreamento de Cargas & Telemetria IoT
-- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · ✏️ 3º integrante
+- **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · Arthur Luiz dos Santos Ferreira da Silva
 - **Persistência Oficial:** MongoDB ([ADR-002](docs/adr/ADR-002-banco-de-dados.md)). O repositório atual roda em memória ⏳
 - **Porta Padrão (Dev):** `8003`
 - **Eventos Publicados:** `SensorTemperaturaAlerta`, `SinistroRegistrado` (+ extensões: `SensorUmidadeAlerta`, `SensorAlertaEncerrado`, `PosicaoAtualizada`, `DispositivoOffline`, `TemperaturaAtualizada`)
@@ -94,6 +94,8 @@ arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/sensor_esp
 arduino-cli monitor -p /dev/ttyUSB0 -c baudrate=115200
 ```
 Com DHT11, troque `DHT_TIPO` para `DHT11` no `config.h`. O ESP32 e o PC precisam estar na mesma rede.
+Ao trocar de rede (ex.: roteador do celular), ajuste `WIFI_SSID`/`WIFI_SENHA` e rode `bash scripts/gravar_sensor.sh`:
+ele coloca o IP atual do PC no `config.h`, compila e grava.
 O `config.h` tem a senha do Wi-Fi e **nunca** vai para o Git.
 
 ## Desenvolvimento e qualidade
