@@ -81,6 +81,15 @@ PAYLOADS = {
         "dentroDaFaixa": {"type": "boolean"},
     },
     "DispositivoOffline": {**VINCULO, "ultimaLeitura": DATA, "segundosSemSinal": INT},
+    "CargaChegouAoDestino": {
+        **VINCULO,
+        "destino": S_NULL,
+        "latitude": N,
+        "longitude": N,
+        "distanciaMetros": N,
+        "raioMetros": N,
+        "chegadaEm": DATA,
+    },
 }
 
 V = {"dispositivoId": "IOT-TEMP-402", "cargaId": "CRG-2026-0311", "veiculoId": "VEI-042", "viagemId": "VGM-2026-0088"}
@@ -138,6 +147,16 @@ EXEMPLOS = {
     "PosicaoAtualizada": {**V, "latitude": -8.0476, "longitude": -34.877},
     "TemperaturaAtualizada": {**V, "temperatura": 5.2, "umidade": 61.0, "bateria": 88, "dentroDaFaixa": True},
     "DispositivoOffline": {**V, "ultimaLeitura": "2026-10-15T18:40:00Z", "segundosSemSinal": 75},
+    "CargaChegouAoDestino": {
+        **V,
+        "dispositivoId": "CEL-MOTORISTA",
+        "destino": "Hospital da Restauracao",
+        "latitude": -8.0631,
+        "longitude": -34.8711,
+        "distanciaMetros": 142.7,
+        "raioMetros": 200.0,
+        "chegadaEm": "2026-10-16T08:51:30Z",
+    },
 }
 
 

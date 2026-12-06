@@ -100,6 +100,105 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /positions:
+    post:
+      tags:
+      - rastreamento
+      summary: Receber Posicao
+      description: 'UC11: posicao em tempo real do rastreador (GPS do celular do motorista,
+        pagina /motorista).'
+      operationId: receber_posicao_positions_post
+      parameters:
+      - name: x-device-key
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Device-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosicaoIn'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /shipments/{shipment_id}/destination:
+    put:
+      tags:
+      - rastreamento
+      summary: Definir Destino
+      description: 'Geofencing: ao entrar no raio do destino, o Track publica CargaChegouAoDestino.'
+      operationId: definir_destino_shipments__shipment_id__destination_put
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: shipment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Shipment Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DestinoIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /tracking/live/{pedido_ou_carga}:
+    get:
+      tags:
+      - rastreamento
+      summary: Painel Ao Vivo
+      description: 'Painel em tempo real (pagina /acompanhar): status, posicao, trajeto,
+        destino, temperatura,
+
+        alertas, sinistros e linha do tempo. Aceita o pedidoId ou o cargaId.'
+      operationId: painel_ao_vivo_tracking_live__pedido_ou_carga__get
+      security:
+      - APIKeyHeader: []
+      parameters:
+      - name: pedido_ou_carga
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Pedido Ou Carga
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /shipments/{shipment_id}:
     get:
       tags:
@@ -305,6 +404,38 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
 components:
   schemas:
+    DestinoIn:
+      properties:
+        latitude:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Latitude
+          example: -8.0631
+        longitude:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Longitude
+          example: -34.8711
+        raioMetros:
+          type: number
+          maximum: 50000.0
+          minimum: 20.0
+          title: Raiometros
+          description: Raio da cerca (geofence)
+          default: 200.0
+        nome:
+          title: Nome
+          type: string
+          maxLength: 120
+          nullable: true
+          example: Hospital da Restauracao
+      type: object
+      required:
+      - latitude
+      - longitude
+      title: DestinoIn
     DispositivoIn:
       properties:
         deviceId:
@@ -403,6 +534,53 @@ components:
       - deviceId
       - temperatura
       title: LeituraIn
+    PosicaoIn:
+      properties:
+        cargaId:
+          type: string
+          title: Cargaid
+          example: CRG-001
+        latitude:
+          type: number
+          maximum: 90.0
+          minimum: -90.0
+          title: Latitude
+          example: -8.0476
+        longitude:
+          type: number
+          maximum: 180.0
+          minimum: -180.0
+          title: Longitude
+          example: -34.877
+        precisaoMetros:
+          title: Precisaometros
+          description: Precisao informada pelo GPS do celular
+          type: number
+          minimum: 0.0
+          nullable: true
+        velocidadeKmh:
+          title: Velocidadekmh
+          type: number
+          maximum: 300.0
+          minimum: 0.0
+          nullable: true
+        rastreadorId:
+          type: string
+          maxLength: 60
+          title: Rastreadorid
+          description: Identificador do celular/rastreador
+          default: CEL-MOTORISTA
+        timestamp:
+          title: Timestamp
+          type: string
+          format: date-time
+          nullable: true
+      type: object
+      required:
+      - cargaId
+      - latitude
+      - longitude
+      title: PosicaoIn
     SinistroIn:
       properties:
         cargaId:

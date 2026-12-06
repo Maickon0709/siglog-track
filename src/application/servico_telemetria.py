@@ -1,7 +1,7 @@
 """Casos de uso: UC01 registrar dispositivo, UC02-04 receber leituras,
 UC05-06 consultas, UC07-08 detectar condicao critica e gerar alerta,
 UC09 atualizar status da carga (eventos de WMS, Fleet e People),
-UC10 registrar sinistro."""
+UC10 registrar sinistro, UC11 rastreamento em tempo real (GPS do celular) e geofencing do destino."""
 
 from __future__ import annotations
 
@@ -17,6 +17,13 @@ from src.domain.monitoramento import (
     processar_leitura,
     verificar_offline,
 )
+from src.domain.rastreamento import (
+    Destino,
+    Posicao,
+    RotaDaCarga,
+    definir_destino,
+    processar_posicao,
+)
 from src.domain.sinistro import Sinistro
 from src.infrastructure import metricas
 from src.infrastructure.acl_corporativa import ids_das_cargas, ler_envelope, para_corporativo
@@ -28,6 +35,10 @@ TOLERANCIA_RELOGIO = timedelta(minutes=5)
 
 
 class DispositivoNaoEncontrado(Exception):
+    pass
+
+
+class CargaNaoRastreada(Exception):
     pass
 
 
@@ -112,12 +123,16 @@ class ServicoTelemetria:
         # Relogio do sensor ausente ou muito diferente do servidor -> usa a hora do servidor.
         if timestamp is None or abs(timestamp - agora) > TOLERANCIA_RELOGIO:
             timestamp = agora
-        leitura = Leitura(temperatura, timestamp, umidade, bateria, latitude, longitude)
-
         with self.repo.lock:
             disp = self.repo.dispositivo(device_id)
             if disp is None:
                 raise DispositivoNaoEncontrado(device_id)
+            # O ESP32 nao tem GPS: com o rastreador (celular) ativo, a leitura usa a posicao real dele.
+            rota = self.repo.rota(disp.shipment_id)
+            posicao = rota.posicao_recente(agora) if rota else None
+            if posicao is not None:
+                latitude, longitude = posicao.latitude, posicao.longitude
+            leitura = Leitura(temperatura, timestamp, umidade, bateria, latitude, longitude)
             eventos = processar_leitura(disp, leitura, agora)
             self.repo.registrar_leitura(
                 disp.shipment_id,
@@ -160,6 +175,18 @@ class ServicoTelemetria:
 
     def localizacao(self, shipment_id: str) -> dict | None:
         with self.repo.lock:
+            rota = self.repo.rota(shipment_id)
+            if rota and rota.ultima:
+                return {
+                    "shipmentId": shipment_id,
+                    "deviceId": rota.rastreador_id,
+                    "timestamp": _iso(rota.ultima.timestamp),
+                    "latitude": rota.ultima.latitude,
+                    "longitude": rota.ultima.longitude,
+                    "precisaoMetros": rota.ultima.precisao_metros,
+                    "velocidadeKmh": rota.ultima.velocidade_kmh,
+                    "fonte": "RASTREADOR",
+                }
             for leitura in reversed(self.repo.historico(shipment_id, 10_000)):
                 if leitura["latitude"] is not None:
                     return {"shipmentId": shipment_id, **leitura}
@@ -172,6 +199,63 @@ class ServicoTelemetria:
     def alertas(self, shipment_id: str | None) -> list[dict]:
         with self.repo.lock:
             return [dict(a) for a in self.repo.alertas(shipment_id)]
+
+    def _vinculo_da_carga(self, carga_id: str) -> dict:
+        carga = self.repo.carga(carga_id)
+        disp = next((d for d in self.repo.dispositivos() if d.shipment_id == carga_id), None)
+        return {
+            "shipmentId": carga_id,
+            "tripId": (carga and carga.viagem_id) or (disp and disp.trip_id),
+            "vehicleId": (carga and carga.veiculo_id) or (disp and disp.vehicle_id),
+        }
+
+    def _rota(self, carga_id: str) -> RotaDaCarga:
+        conhecida = self.repo.carga(carga_id) or any(d.shipment_id == carga_id for d in self.repo.dispositivos())
+        rota = self.repo.rota(carga_id)
+        if rota is None:
+            if not conhecida:
+                raise CargaNaoRastreada(carga_id)
+            rota = RotaDaCarga(carga_id)
+            self.repo.salvar_rota(rota)
+        return rota
+
+    def receber_posicao(
+        self,
+        carga_id: str,
+        latitude: float,
+        longitude: float,
+        precisao: float | None,
+        velocidade: float | None,
+        timestamp: datetime | None,
+        rastreador_id: str,
+    ) -> dict:
+        """UC11: posicao do GPS do celular do motorista -> PosicaoAtualizada (e CargaChegouAoDestino)."""
+        agora = datetime.now(timezone.utc)
+        if timestamp is None or abs(timestamp - agora) > TOLERANCIA_RELOGIO:
+            timestamp = agora
+        with self.repo.lock:
+            rota = self._rota(carga_id)
+            posicao = Posicao(latitude, longitude, timestamp, precisao, velocidade)
+            eventos = processar_posicao(rota, posicao, self._vinculo_da_carga(carga_id), rastreador_id)
+            distancia = rota.distancia_ao_destino()
+        metricas.posicoes_total.labels(carga_id).inc()
+        if distancia is not None:
+            metricas.distancia_destino.labels(carga_id).set(distancia)
+        for nome, dados in eventos:
+            self._publicar(nome, dados)
+        return {
+            "cargaId": carga_id,
+            "eventos": [nome for nome, _ in eventos],
+            "distanciaDestinoMetros": round(distancia, 1) if distancia is not None else None,
+            "chegouAoDestino": rota.chegou_em is not None,
+        }
+
+    def definir_destino(self, carga_id: str, latitude: float, longitude: float, raio: float, nome: str | None) -> dict:
+        """Geofencing: cerca circular no destino. Ao entrar nela, sai CargaChegouAoDestino."""
+        with self.repo.lock:
+            rota = self._rota(carga_id)
+            definir_destino(rota, Destino(latitude, longitude, raio, nome))
+            return _destino_out(rota)
 
     def registrar_sinistro(
         self,
@@ -275,6 +359,7 @@ class ServicoTelemetria:
                 return None
             eventos = []
             excecao = False
+            chegou = False
             for c in cargas:
                 if c.recebida_em:
                     eventos.append(_evento(c.recebida_em, "Carga recebida no centro de distribuicao", c.cd_id))
@@ -282,6 +367,11 @@ class ServicoTelemetria:
                     eventos.append(_evento(c.expedida_em, "Carga expedida do centro de distribuicao", c.cd_id))
                 if c.viagem_iniciada_em:
                     eventos.append(_evento(c.viagem_iniciada_em, "Em transito", c.veiculo_id))
+                rota = self.repo.rota(c.carga_id)
+                if rota and rota.chegou_em:
+                    chegada = rota.destino.nome or "destino"
+                    eventos.append(_evento(_iso(rota.chegou_em), f"Chegou ao {chegada}", _posicao(_ponto(rota))))
+                    chegou = True
                 for a in self.repo.alertas(c.carga_id):
                     excecao = excecao or a["status"] == "ATIVO"
                     texto = f"Condicao fora do padrao: {a['tipo']} ({a['valor']})"
@@ -291,11 +381,68 @@ class ServicoTelemetria:
                     eventos.append(_evento(s["registradoEm"], f"Sinistro registrado: {s['tipoSinistro']}", _posicao(s)))
         if excecao:
             status = "EXCEPTION"
+        elif chegou:
+            status = "OUT_FOR_DELIVERY"
         elif any(c.status == EM_TRANSITO for c in cargas):
             status = "IN_TRANSIT"
         else:
             status = "PICKED_UP"
         return {"orderId": pedido_id, "status": status, "events": sorted(eventos, key=lambda e: e["timestamp"])}
+
+    def painel(self, pedido_ou_carga: str) -> dict | None:
+        """Tudo o que a pagina /acompanhar mostra ao vivo: status, posicao, trajeto, destino,
+        temperatura, alertas, sinistros e linha do tempo do pedido (ou de uma carga)."""
+        with self.repo.lock:
+            cargas = self.repo.cargas_do_pedido(pedido_ou_carga)
+            pedido_id = pedido_ou_carga if cargas else None
+            if cargas:
+                ids = [c.carga_id for c in cargas]
+            else:
+                carga = self.repo.carga(pedido_ou_carga)
+                pedido_id = carga.pedido_id if carga else None
+                conhecida = carga or self.repo.rota(pedido_ou_carga)
+                conhecida = conhecida or any(d.shipment_id == pedido_ou_carga for d in self.repo.dispositivos())
+                if not conhecida:
+                    return None
+                ids = [pedido_ou_carga]
+            visao = self.rastreamento_do_pedido(pedido_id) if pedido_id else None
+            return {
+                "id": pedido_ou_carga,
+                "pedidoId": pedido_id,
+                "status": visao["status"] if visao else "PICKED_UP",
+                "events": visao["events"] if visao else [],
+                "cargas": [self._painel_da_carga(cid) for cid in ids],
+                "atualizadoEm": _iso(datetime.now(timezone.utc)),
+            }
+
+    def _painel_da_carga(self, carga_id: str) -> dict:
+        carga = self.repo.carga(carga_id)
+        disp = next((d for d in self.repo.dispositivos() if d.shipment_id == carga_id), None)
+        rota = self.repo.rota(carga_id)
+        leituras = self.repo.historico(carga_id, 60)
+        ultima = leituras[-1] if leituras else None
+        sensor = None
+        if disp:
+            sensor = {
+                "deviceId": disp.device_id,
+                "tipoCarga": disp.tipo_carga,
+                "faixa": {"tempMin": disp.faixa.temp_min, "tempMax": disp.faixa.temp_max},
+                "online": bool(disp.ultima_recepcao) and not disp.offline_notificado,
+                "temperatura": ultima and ultima["temperatura"],
+                "umidade": ultima and ultima["umidade"],
+                "ultimaLeitura": ultima and ultima["timestamp"],
+                "alertasAtivos": list(disp.ativas),
+            }
+        return {
+            "carga": carga.para_dict() if carga else {"cargaId": carga_id, "status": "AGUARDANDO"},
+            "sensor": sensor,
+            "leituras": [{"t": r["timestamp"], "temperatura": r["temperatura"]} for r in leituras],
+            "posicao": self.localizacao(carga_id),
+            "trajeto": [[p.latitude, p.longitude] for p in (rota.trajeto[-500:] if rota else [])],
+            "destino": _destino_out(rota) if rota and rota.destino else None,
+            "alertas": [dict(a) for a in self.repo.alertas(carga_id)],
+            "sinistros": [dict(s) for s in self.repo.sinistros(carga_id)],
+        }
 
     def status_carga(self, carga_id: str) -> dict | None:
         with self.repo.lock:
@@ -314,3 +461,25 @@ def _posicao(dados: dict) -> str | None:
     if dados.get("latitude") is None:
         return None
     return f"{dados['latitude']:.4f},{dados['longitude']:.4f}"
+
+
+def _iso(dt: datetime) -> str:
+    return dt.isoformat().replace("+00:00", "Z")
+
+
+def _ponto(rota: RotaDaCarga) -> dict:
+    p = rota.ultima or rota.destino
+    return {"latitude": p.latitude, "longitude": p.longitude}
+
+
+def _destino_out(rota: RotaDaCarga) -> dict:
+    distancia = rota.distancia_ao_destino()
+    return {
+        "cargaId": rota.carga_id,
+        "nome": rota.destino.nome,
+        "latitude": rota.destino.latitude,
+        "longitude": rota.destino.longitude,
+        "raioMetros": rota.destino.raio_metros,
+        "distanciaMetros": round(distancia, 1) if distancia is not None else None,
+        "chegouEm": _iso(rota.chegou_em) if rota.chegou_em else None,
+    }

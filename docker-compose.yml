@@ -6,6 +6,9 @@ services:
     image: siglog-track:local
     ports:
       - "8003:8003"     # API (/docs) e o ESP32 envia para http://<ip-do-pc>:8003/sensor-readings
+      - "8443:8443"     # HTTPS para o celular: https://<ip-do-pc>:8443/motorista (bash scripts/gerar_certificado.sh)
+    volumes:
+      - ./certs:/app/certs:ro
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
       RABBITMQ_EXCHANGE: siglog.events

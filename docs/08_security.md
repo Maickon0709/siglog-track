@@ -10,6 +10,7 @@
 | Quem | Como se autentica | O que pode |
 | --- | --- | --- |
 | Sensor ESP32 | `X-Device-Key` | Só `POST /sensor-readings` |
+| Celular do motorista (`/motorista`) | `X-Device-Key` digitada na página (fica só no aparelho) | Só `POST /positions` |
 | WMS, Fleet, Track | `X-API-Key` do squad | Consultar e vincular sensores (`POST /devices`) |
 | Fleet, Track | `X-API-Key` do squad | Registrar sinistro (`POST /incidents`) |
 | Finance, Customer, People | `X-API-Key` do squad | Só consultas (escrita retorna 403) |
@@ -30,6 +31,8 @@ Cada chamada conta em `track_chamadas_por_squad_total{squad}`.
 | Mensagem maliciosa no broker (API10: Unsafe Consumption of APIs) | Evento sem envelope ou com payload quebrado | ACL valida o envelope; a mensagem vai para a DLQ sem travar a fila | ✅ |
 
 ## Pontos de atenção
+- **Localização do motorista:** o navegador só envia a posição depois que o motorista toca em **Permitir**, e só enquanto a página `/motorista` está aberta com o rastreamento iniciado. O botão **Parar** encerra o envio.
+- **HTTPS do laboratório:** o certificado de `scripts/gerar_certificado.sh` é autoassinado (o celular mostra um aviso uma vez). Em produção, use um certificado de uma autoridade confiável.
 - As chaves `dev-*` e o `DEVICE_API_KEY` padrão servem só para desenvolvimento.
 - `guest/guest` no RabbitMQ só vale localmente.
 - Sem HTTPS na rede do laboratório, as chaves trafegam em texto. Isso é aceito no laboratório, mas não em produção.

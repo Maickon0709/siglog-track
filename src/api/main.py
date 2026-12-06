@@ -8,15 +8,18 @@ import logging
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi.responses import FileResponse, RedirectResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from src.api.openapi30 import para_openapi_30
 from src.api.seguranca import exigir_squad, squad_autenticado
-from src.application.servico_telemetria import DispositivoNaoEncontrado, ServicoTelemetria
+from src.application.servico_telemetria import CargaNaoRastreada, DispositivoNaoEncontrado, ServicoTelemetria
 from src.config import settings
+from src.domain.rastreamento import RAIO_DESTINO_PADRAO_METROS
 from src.domain.sinistro import TIPOS_SINISTRO, SinistroInvalido
 from src.infrastructure.consumidor import ConsumidorRabbitMQ
 from src.infrastructure.publicador import PublicadorRabbitMQ
@@ -42,6 +45,8 @@ class LogJson(logging.Formatter):
             dados["erro"] = self.formatException(record.exc_info)
         return json.dumps(dados, ensure_ascii=False)
 
+
+PAGINAS = Path(__file__).parent / "paginas"
 
 _handler = logging.StreamHandler()
 _handler.setFormatter(LogJson())
@@ -69,6 +74,23 @@ class LeituraIn(BaseModel):
     latitude: float | None = Field(None, ge=-90, le=90)
     longitude: float | None = Field(None, ge=-180, le=180)
     timestamp: datetime | None = None
+
+
+class PosicaoIn(BaseModel):
+    cargaId: str = Field(examples=["CRG-001"])
+    latitude: float = Field(ge=-90, le=90, examples=[-8.0476])
+    longitude: float = Field(ge=-180, le=180, examples=[-34.877])
+    precisaoMetros: float | None = Field(None, ge=0, description="Precisao informada pelo GPS do celular")
+    velocidadeKmh: float | None = Field(None, ge=0, le=300)
+    rastreadorId: str = Field("CEL-MOTORISTA", max_length=60, description="Identificador do celular/rastreador")
+    timestamp: datetime | None = None
+
+
+class DestinoIn(BaseModel):
+    latitude: float = Field(ge=-90, le=90, examples=[-8.0631])
+    longitude: float = Field(ge=-180, le=180, examples=[-34.8711])
+    raioMetros: float = Field(RAIO_DESTINO_PADRAO_METROS, ge=20, le=50_000, description="Raio da cerca (geofence)")
+    nome: str | None = Field(None, max_length=120, examples=["Hospital da Restauracao"])
 
 
 class SinistroIn(BaseModel):
@@ -178,13 +200,14 @@ def criar_app(servico: ServicoTelemetria | None = None, iniciar_monitor: bool = 
             raise HTTPException(404, "dispositivo nao registrado")
         return _disp_out(d)
 
+    def _hora(ts: datetime | None) -> datetime | None:
+        return ts.replace(tzinfo=timezone.utc) if ts is not None and ts.tzinfo is None else ts
+
     @app.post("/sensor-readings", status_code=202, tags=["telemetria"])
     def receber_leitura(body: LeituraIn, x_device_key: str = Header(default="")):
         if not hmac.compare_digest(x_device_key, settings.DEVICE_API_KEY):
             raise HTTPException(401, "X-Device-Key invalida")
-        ts = body.timestamp
-        if ts is not None and ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+        ts = _hora(body.timestamp)
         try:
             eventos = servico.receber_leitura(
                 body.deviceId, body.temperatura, body.umidade, body.bateria, body.latitude, body.longitude, ts
@@ -192,6 +215,54 @@ def criar_app(servico: ServicoTelemetria | None = None, iniciar_monitor: bool = 
         except DispositivoNaoEncontrado:
             raise HTTPException(404, "dispositivo nao registrado: faca POST /devices primeiro") from None
         return {"eventos": eventos}
+
+    @app.post("/positions", status_code=202, tags=["rastreamento"])
+    def receber_posicao(body: PosicaoIn, x_device_key: str = Header(default="")):
+        """UC11: posicao em tempo real do rastreador (GPS do celular do motorista, pagina /motorista)."""
+        if not hmac.compare_digest(x_device_key, settings.DEVICE_API_KEY):
+            raise HTTPException(401, "X-Device-Key invalida")
+        try:
+            return servico.receber_posicao(
+                body.cargaId,
+                body.latitude,
+                body.longitude,
+                body.precisaoMetros,
+                body.velocidadeKmh,
+                _hora(body.timestamp),
+                body.rastreadorId,
+            )
+        except CargaNaoRastreada:
+            raise HTTPException(404, "carga desconhecida: vincule um sensor (POST /devices) ou aguarde o WMS") from None
+
+    @app.put("/shipments/{shipment_id}/destination", tags=["rastreamento"], dependencies=[vincula])
+    def definir_destino(shipment_id: str, body: DestinoIn):
+        """Geofencing: ao entrar no raio do destino, o Track publica CargaChegouAoDestino."""
+        try:
+            return servico.definir_destino(shipment_id, body.latitude, body.longitude, body.raioMetros, body.nome)
+        except CargaNaoRastreada:
+            raise HTTPException(404, "carga desconhecida") from None
+
+    @app.get("/tracking/live/{pedido_ou_carga}", tags=["rastreamento"], dependencies=[consulta])
+    def painel_ao_vivo(pedido_ou_carga: str):
+        """Painel em tempo real (pagina /acompanhar): status, posicao, trajeto, destino, temperatura,
+        alertas, sinistros e linha do tempo. Aceita o pedidoId ou o cargaId."""
+        painel = servico.painel(pedido_ou_carga)
+        if painel is None:
+            raise HTTPException(404, "pedido ou carga sem rastreamento")
+        return painel
+
+    @app.get("/", include_in_schema=False)
+    def inicio():
+        return RedirectResponse("/acompanhar")
+
+    @app.get("/motorista", include_in_schema=False)
+    def pagina_motorista():
+        return FileResponse(PAGINAS / "motorista.html")
+
+    @app.get("/acompanhar", include_in_schema=False)
+    @app.get("/acompanhar/{pedido_ou_carga}", include_in_schema=False)
+    def pagina_acompanhar(pedido_ou_carga: str | None = None):
+        return FileResponse(PAGINAS / "acompanhar.html")
 
     @app.get("/shipments/{shipment_id}", tags=["consultas"], dependencies=[consulta])
     def status_carga(shipment_id: str):

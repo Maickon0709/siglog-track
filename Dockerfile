@@ -12,7 +12,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 COPY --from=deps /install /usr/local
 COPY src ./src
 USER appuser
-ENV APP_PORT=8003 PYTHONUNBUFFERED=1
-EXPOSE 8003
+ENV APP_PORT=8003 HTTPS_PORT=8443 PYTHONUNBUFFERED=1
+EXPOSE 8003 8443
 HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"
-CMD ["sh", "-c", "uvicorn src.api.main:app --host 0.0.0.0 --port ${APP_PORT}"]
+CMD ["python", "-m", "src.servidor"]
