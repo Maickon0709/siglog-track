@@ -108,7 +108,7 @@ ul.alineas li { margin: 0; }
 <!-- ===================== RESUMO ===================== -->
 <div class="pre quebra resumo">
   <h1 class="centro">Resumo</h1>
-  <p>Este trabalho descreve o módulo <i>siglog-track</i>, responsável pelo rastreamento de cargas e pela telemetria de Internet das Coisas (IoT) na plataforma logística SIG-Log, desenvolvida de forma colaborativa por seis squads. O problema tratado é a quebra da cadeia fria durante o transporte de cargas sensíveis, como vacinas e alimentos refrigerados, que hoje só é percebida na entrega. O módulo recebe leituras de um sensor físico (microcontrolador ESP32 com sensor DHT11 de temperatura e umidade), aplica a faixa adequada a cada tipo de carga, confirma a violação após três leituras consecutivas fora da faixa e publica eventos corporativos no RabbitMQ para os demais módulos. A modelagem segue o <i>Domain-Driven Design</i> (DDD), com linguagem ubíqua, contexto delimitado, agregados <i>Dispositivo</i> e <i>Carga</i>, entidade <i>Sinistro</i> e uma camada anticorrupção que traduz o modelo interno para a linguagem publicada da plataforma. A arquitetura é um microsserviço FastAPI organizado em camadas (API, aplicação, domínio e infraestrutura), integrado por REST e por mensageria, com cinco decisões arquiteturais registradas em ADR e avaliação pelo método ATAM. A documentação técnica cobre o contrato OpenAPI 3.0, o catálogo de eventos, a segurança por chaves de API, a observabilidade com Prometheus e Grafana, os 78 testes automatizados (cobertura de 91 %) e a execução com Docker Compose. Como resultado, o protótipo funcional detecta, em cerca de 30 segundos, uma violação real de temperatura e a comunica aos módulos de frota, armazém, finanças e cliente.</p>
+  <p>Este trabalho descreve o módulo <i>siglog-track</i>, responsável pelo rastreamento de cargas e pela telemetria de Internet das Coisas (IoT) na plataforma logística SIG-Log, desenvolvida de forma colaborativa por seis squads. O problema tratado é a quebra da cadeia fria durante o transporte de cargas sensíveis, como vacinas e alimentos refrigerados, que hoje só é percebida na entrega. O módulo recebe leituras de um sensor físico (microcontrolador ESP32 com sensor DHT11 de temperatura e umidade) e a posição GPS em tempo real enviada pelo celular do motorista, aplica a faixa adequada a cada tipo de carga, confirma a violação após três leituras consecutivas fora da faixa avisa a chegada ao destino por geofencing, publica eventos corporativos no RabbitMQ para os demais módulos e mostra a carga ao vivo em uma página de acompanhamento com mapa, temperatura e status do pedido. A modelagem segue o <i>Domain-Driven Design</i> (DDD), com linguagem ubíqua, contexto delimitado, agregados <i>Dispositivo</i>, <i>Carga</i> e <i>RotaDaCarga</i>, entidade <i>Sinistro</i> e uma camada anticorrupção que traduz o modelo interno para a linguagem publicada da plataforma. A arquitetura é um microsserviço FastAPI organizado em camadas (API, aplicação, domínio e infraestrutura), integrado por REST e por mensageria, com cinco decisões arquiteturais registradas em ADR e avaliação pelo método ATAM. A documentação técnica cobre o contrato OpenAPI 3.0, o catálogo de eventos, a segurança por chaves de API, a observabilidade com Prometheus e Grafana, os 94 testes automatizados (cobertura de 91 %) e a execução com Docker Compose. Como resultado, o protótipo funcional detecta, em cerca de 30 segundos, uma violação real de temperatura e a comunica aos módulos de frota, armazém, finanças e cliente, enquanto a torre de controle acompanha o caminhão no mapa a cada 2 segundos.</p>
   <p class="chaves"><b>Palavras-chave:</b> rastreamento de cargas; Internet das Coisas; <i>Domain-Driven Design</i>; arquitetura de software; mensageria.</p>
 </div>
 
@@ -123,6 +123,7 @@ ul.alineas li { margin: 0; }
     <li><a href="#f5">Figura 5 – Visão de implantação com Docker Compose</a></li>
     <li><a href="#f6">Figura 6 – Fluxo de uma leitura fora da faixa</a></li>
     <li><a href="#f7">Figura 7 – Painel do Track no Grafana</a></li>
+    <li><a href="#f8">Figura 8 – Fluxo do rastreamento em tempo real</a></li>
   </ul>
   <h1 class="centro" style="margin-top:36pt">Lista de quadros</h1>
   <ul class="toc">
@@ -159,6 +160,7 @@ ul.alineas li { margin: 0; }
     <tr><td>DLQ</td><td><i>Dead Letter Queue</i> (fila de mensagens rejeitadas)</td></tr>
     <tr><td>GPS</td><td><i>Global Positioning System</i></td></tr>
     <tr><td>HTTP</td><td><i>Hypertext Transfer Protocol</i></td></tr>
+    <tr><td>HTTPS</td><td><i>Hypertext Transfer Protocol Secure</i></td></tr>
     <tr><td>IoT</td><td><i>Internet of Things</i> (Internet das Coisas)</td></tr>
     <tr><td>JSON</td><td><i>JavaScript Object Notation</i></td></tr>
     <tr><td>MVP</td><td><i>Minimum Viable Product</i> (produto mínimo viável)</td></tr>
@@ -208,6 +210,7 @@ ul.alineas li { margin: 0; }
     <li class="n2"><a href="#s5-6">5.6 Observabilidade</a></li>
     <li class="n2"><a href="#s5-7">5.7 Qualidade, testes e integração contínua</a></li>
     <li class="n2"><a href="#s5-8">5.8 Execução e implantação</a></li>
+    <li class="n2"><a href="#s5-9">5.9 Rastreamento em tempo real e acompanhamento ao vivo</a></li>
     <li class="n1"><a href="#s6">6 Considerações finais</a></li>
     <li class="n1"><a href="#ref">Referências</a></li>
     <li class="n1"><a href="#apa">Apêndice A – Exemplo de evento publicado</a></li>
@@ -234,11 +237,12 @@ ul.alineas li { margin: 0; }
   <li>c) publicar os eventos <i>SensorTemperaturaAlerta</i> e <i>SinistroRegistrado</i> no padrão corporativo;</li>
   <li>d) acompanhar o status da carga a partir dos eventos dos módulos de armazém, frota e pessoas;</li>
   <li>e) oferecer consultas REST de posição, histórico, alertas e rastreamento por pedido;</li>
-  <li>f) documentar as decisões de arquitetura e garantir qualidade com testes, segurança e observabilidade.</li>
+  <li>f) rastrear a carga em tempo real pelo GPS do celular do motorista, avisar a chegada ao destino e mostrar tudo ao vivo em uma página de acompanhamento;</li>
+  <li>g) documentar as decisões de arquitetura e garantir qualidade com testes, segurança e observabilidade.</li>
 </ul>
 
 <h2 id="s1-3">1.3 Escopo do módulo</h2>
-<p>Fazem parte do produto mínimo viável o cadastro e o vínculo de sensores a cargas, a recepção de telemetria, a detecção de violação e de sensor sem comunicação, a publicação dos eventos de alerta e de sinistro, o histórico e as consultas, e a atualização do status da carga a partir dos eventos <i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i>, <i>ViagemIniciada</i> e <i>MotoristaEscalado</i>.</p>
+<p>Fazem parte do produto mínimo viável o cadastro e o vínculo de sensores a cargas, a recepção de telemetria, a detecção de violação e de sensor sem comunicação, a publicação dos eventos de alerta e de sinistro, o rastreamento em tempo real pelo celular do motorista com geofencing do destino, a página de acompanhamento ao vivo, o histórico e as consultas, e a atualização do status da carga a partir dos eventos <i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i>, <i>ViagemIniciada</i> e <i>MotoristaEscalado</i>.</p>
 <p>Ficam fora do escopo, por pertencerem a outros contextos: a roteirização e o aviso ao motorista (frota), a cobrança e a indenização (finanças), a notificação ao cliente final (portal do cliente), a escala de motoristas (pessoas) e a conferência física no centro de distribuição (armazém).</p>
 
 <h2 id="s1-4">1.4 Organização do documento</h2>
@@ -289,16 +293,18 @@ ul.alineas li { margin: 0; }
 </div>
 
 <h2 id="s3-3">3.3 Agregados, entidades e objetos de valor</h2>
-<p>O modelo tático tem dois agregados e uma entidade independente, apresentados no Quadro 2. O código do domínio fica em <code>src/domain/</code> e não importa nenhuma biblioteca de infraestrutura.</p>
+<p>O modelo tático tem três agregados e uma entidade independente, apresentados no Quadro 2. O código do domínio fica em <code>src/domain/</code> e não importa nenhuma biblioteca de infraestrutura.</p>
 <div class="qua" id="q2">
   <div class="legenda">Quadro 2 – Agregados, entidades e objetos de valor</div>
   <table class="q">
     <tr><th style="width:16%">Tipo</th><th style="width:15%">Classe</th><th style="width:22%">Arquivo</th><th>Invariantes</th></tr>
     <tr><td>Agregado</td><td>Dispositivo</td><td><code>monitoramento.py</code></td><td>Um alerta ativo por tipo de violação; alerta só após três leituras seguidas; <i>DispositivoOffline</i> emitido uma única vez até o sensor voltar.</td></tr>
     <tr><td>Agregado</td><td>Carga</td><td><code>carga.py</code></td><td>O status nunca retrocede, mesmo com eventos fora de ordem.</td></tr>
+    <tr><td>Agregado</td><td>RotaDaCarga</td><td><code>rastreamento.py</code></td><td>Guarda destino, última posição e trajeto; <i>CargaChegouAoDestino</i> é emitido uma única vez por destino; a posição do celular vale para as leituras do sensor por 2 minutos.</td></tr>
     <tr><td>Entidade</td><td>Sinistro</td><td><code>sinistro.py</code></td><td>Tipo válido; sinistro de ROUBO exige boletim de ocorrência.</td></tr>
     <tr><td>Objeto de valor</td><td>Leitura</td><td><code>monitoramento.py</code></td><td>Imutável.</td></tr>
     <tr><td>Objeto de valor</td><td>Faixa</td><td><code>monitoramento.py</code></td><td>Imutável; possui padrão por tipo de carga.</td></tr>
+    <tr><td>Objeto de valor</td><td>Posicao, Destino</td><td><code>rastreamento.py</code></td><td>Imutáveis; o destino tem raio padrão de 200 m.</td></tr>
     <tr><td>Entidade interna</td><td>Violacao</td><td><code>monitoramento.py</code></td><td>Guarda o início e o valor extremo do alerta.</td></tr>
   </table>
   <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
@@ -367,6 +373,9 @@ ul.alineas li { margin: 0; }
     <tr><td>Política (3 leituras fora)</td><td>–</td><td>Dispositivo</td><td><b><i>SensorTemperaturaAlerta</i></b>, <i>SensorUmidadeAlerta</i></td></tr>
     <tr><td>Política (volta à faixa)</td><td>–</td><td>Dispositivo</td><td><i>SensorAlertaEncerrado</i></td></tr>
     <tr><td>Relógio (monitor)</td><td>VerificarOffline</td><td>Dispositivo</td><td><i>DispositivoOffline</i></td></tr>
+    <tr><td>Celular do motorista</td><td>EnviarPosicao</td><td>RotaDaCarga</td><td><i>PosicaoAtualizada</i></td></tr>
+    <tr><td>WMS, Fleet ou torre de controle</td><td>DefinirDestino</td><td>RotaDaCarga</td><td>Cerca (geofence) no destino</td></tr>
+    <tr><td>Política (entrou no raio)</td><td>–</td><td>RotaDaCarga</td><td><i>CargaChegouAoDestino</i></td></tr>
     <tr><td>Fleet ou operador</td><td>RegistrarSinistro</td><td>Sinistro</td><td><b><i>SinistroRegistrado</i></b></td></tr>
     <tr><td>WMS (externo)</td><td><i>CargaRecebidaNoCD</i>, <i>CargaExpedida</i></td><td>Carga</td><td>Status RECEBIDA_NO_CD e EXPEDIDA</td></tr>
     <tr><td>Fleet (externo)</td><td><i>ViagemIniciada</i></td><td>Carga e Dispositivo</td><td>Status EM_TRANSITO; o sensor herda viagem e veículo</td></tr>
@@ -435,7 +444,7 @@ ul.alineas li { margin: 0; }
 <h1>4 Especificação arquitetural</h1>
 
 <h2 id="s4-1">4.1 Requisitos e atributos de qualidade</h2>
-<p>Os requisitos funcionais implementados cobrem o cadastro e o vínculo de sensores (RF-01), a recepção de leituras (RF-02), a aplicação da faixa por tipo de carga (RF-03), a publicação do alerta após três leituras (RF-04), o encerramento do alerta com duração (RF-05), a detecção de sensor offline (RF-06), as consultas de posição, histórico e alertas (RF-07), o status da carga a partir de eventos externos (RF-08) e o registro de sinistros (RF-09). Ficaram para evolução a detecção de carga fora da rota (RF-10) e o resumo da condição da carga na entrega (RF-11), este último sugerido na entrevista.</p>
+<p>Os requisitos funcionais implementados cobrem o cadastro e o vínculo de sensores (RF-01), a recepção de leituras (RF-02), a aplicação da faixa por tipo de carga (RF-03), a publicação do alerta após três leituras (RF-04), o encerramento do alerta com duração (RF-05), a detecção de sensor offline (RF-06), as consultas de posição, histórico e alertas (RF-07), o status da carga a partir de eventos externos (RF-08) o registro de sinistros (RF-09), o rastreamento em tempo real pelo GPS do celular do motorista (RF-12), o aviso de chegada ao destino por geofencing (RF-13) e a página de acompanhamento ao vivo (RF-14). Os três últimos foram acrescentados após a apresentação do módulo, por indicação do professor. Ficaram para evolução a detecção de carga fora da rota (RF-10) e o resumo da condição da carga na entrega (RF-11), este último sugerido na entrevista.</p>
 <p>Os requisitos não funcionais orientaram a arquitetura. O Quadro 6 relaciona os atributos de qualidade prioritários, em ordem de importância, com as táticas adotadas.</p>
 <div class="qua" id="q6">
   <div class="legenda">Quadro 6 – Atributos de qualidade e táticas</div>
@@ -620,6 +629,9 @@ ul.alineas li { margin: 0; }
     <tr><td>GET</td><td><code>/shipments/{cargaId}/location</code></td><td>Última posição</td><td>Qualquer squad</td></tr>
     <tr><td>GET</td><td><code>/shipments/{cargaId}/history</code></td><td>Histórico de leituras (até 5.000)</td><td>Qualquer squad</td></tr>
     <tr><td>GET</td><td><code>/tracking/orders/{pedidoId}</code></td><td>Rastreamento por pedido para o portal do cliente</td><td>Qualquer squad</td></tr>
+    <tr><td>POST</td><td><code>/positions</code></td><td>Posição GPS do celular do motorista (202)</td><td>X-Device-Key</td></tr>
+    <tr><td>PUT</td><td><code>/shipments/{cargaId}/destination</code></td><td>Define o destino e o raio do geofencing</td><td>WMS, Fleet, Track</td></tr>
+    <tr><td>GET</td><td><code>/tracking/live/{pedidoOuCarga}</code></td><td>Painel ao vivo: posição, trajeto, temperatura, status, alertas e sinistros</td><td>Qualquer squad</td></tr>
     <tr><td>GET</td><td><code>/alerts</code></td><td>Alertas ativos e encerrados</td><td>Qualquer squad</td></tr>
     <tr><td>POST</td><td><code>/incidents</code></td><td>Registra sinistro e publica o evento (201)</td><td>Fleet, Track</td></tr>
     <tr><td>GET</td><td><code>/incidents</code></td><td>Sinistros registrados</td><td>Qualquer squad</td></tr>
@@ -638,7 +650,8 @@ ul.alineas li { margin: 0; }
     <tr><td><b>SinistroRegistrado</b></td><td>Publicado</td><td>Fleet, Finance, Customer, People</td><td>Registro de sinistro em <code>POST /incidents</code></td></tr>
     <tr><td>SensorUmidadeAlerta</td><td>Publicado</td><td>Fleet, Customer</td><td>Três leituras seguidas acima da umidade máxima</td></tr>
     <tr><td>SensorAlertaEncerrado</td><td>Publicado</td><td>Finance, Customer</td><td>Condição normalizada; informa a duração</td></tr>
-    <tr><td>PosicaoAtualizada</td><td>Publicado</td><td>Fleet, Customer</td><td>Leitura com posição</td></tr>
+    <tr><td>PosicaoAtualizada</td><td>Publicado</td><td>Fleet, Customer</td><td>Posição do celular do motorista ou leitura com posição</td></tr>
+    <tr><td>CargaChegouAoDestino</td><td>Publicado</td><td>Fleet, WMS, Customer</td><td>Rastreador entrou no raio do destino (uma vez por destino)</td></tr>
     <tr><td>DispositivoOffline</td><td>Publicado</td><td>Fleet</td><td>Sensor sem sinal por 60 segundos</td></tr>
     <tr><td>CargaRecebidaNoCD</td><td>Consumido</td><td>WMS</td><td>Carga passa a RECEBIDA_NO_CD</td></tr>
     <tr><td>CargaExpedida</td><td>Consumido</td><td>WMS</td><td>Carga passa a EXPEDIDA</td></tr>
@@ -656,6 +669,7 @@ ul.alineas li { margin: 0; }
   <table class="q">
     <tr><th style="width:30%">Quem</th><th style="width:25%">Como se autentica</th><th>O que pode fazer</th></tr>
     <tr><td>Sensor ESP32</td><td><code>X-Device-Key</code></td><td>Apenas enviar leituras</td></tr>
+    <tr><td>Celular do motorista</td><td><code>X-Device-Key</code></td><td>Apenas enviar posições, após permitir a localização</td></tr>
     <tr><td>WMS, Fleet, Track</td><td><code>X-API-Key</code> do squad</td><td>Consultar e vincular sensores</td></tr>
     <tr><td>Fleet, Track</td><td><code>X-API-Key</code> do squad</td><td>Registrar sinistros</td></tr>
     <tr><td>Finance, Customer, People</td><td><code>X-API-Key</code> do squad</td><td>Apenas consultas (escrita retorna 403)</td></tr>
@@ -678,6 +692,8 @@ ul.alineas li { margin: 0; }
     <tr><td><code>track_umidade_percent</code></td><td>gauge</td><td>Umidade ao vivo</td></tr>
     <tr><td><code>track_dispositivos_online</code></td><td>gauge</td><td>Sensores online</td></tr>
     <tr><td><code>track_chamadas_por_squad_total</code></td><td>counter</td><td>Uso da API por squad</td></tr>
+    <tr><td><code>track_posicoes_total</code></td><td>counter</td><td>Posições recebidas do celular</td></tr>
+    <tr><td><code>track_distancia_destino_metros</code></td><td>gauge</td><td>Distância até o destino</td></tr>
   </table>
   <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
 </div>
@@ -688,13 +704,13 @@ ul.alineas li { margin: 0; }
 </div>
 
 <h2 id="s5-7">5.7 Qualidade, testes e integração contínua</h2>
-<p>O módulo tem 78 testes automatizados com pytest e cobertura de 91 % do código, acima do mínimo de 75 % exigido pela plataforma (Quadro 14). A camada de domínio tem 100 % de cobertura. O código segue o padrão do black e do flake8, com linhas de até 120 caracteres.</p>
+<p>O módulo tem 94 testes automatizados com pytest e cobertura de 91 % do código, acima do mínimo de 75 % exigido pela plataforma (Quadro 14). A camada de domínio tem 100 % de cobertura. O código segue o padrão do black e do flake8, com linhas de até 120 caracteres.</p>
 <div class="qua" id="q14">
   <div class="legenda">Quadro 14 – Testes automatizados</div>
   <table class="q">
     <tr><th style="width:18%">Tipo</th><th style="width:36%">Arquivos</th><th>O que verificam</th></tr>
-    <tr><td>Unidade</td><td><code>test_monitoramento.py</code>, <code>test_sinistro.py</code>, <code>test_mensageria.py</code></td><td>Regras de alerta e de offline, pico isolado sem alerta, validação do sinistro, ACL e topologia do RabbitMQ.</td></tr>
-    <tr><td>Integração</td><td><code>test_api.py</code>, <code>test_autenticacao.py</code>, <code>test_eventos_consumidos.py</code></td><td>Rotas HTTP, respostas 401 e 403, status da carga, idempotência, DLQ e formato legado do WMS.</td></tr>
+    <tr><td>Unidade</td><td><code>test_monitoramento.py</code>, <code>test_sinistro.py</code>, <code>test_mensageria.py</code>, <code>test_rastreamento.py</code></td><td>Regras de alerta e de offline, distância e chegada ao destino, pico isolado sem alerta, validação do sinistro, ACL e topologia do RabbitMQ.</td></tr>
+    <tr><td>Integração</td><td><code>test_api.py</code>, <code>test_autenticacao.py</code>, <code>test_eventos_consumidos.py</code>, <code>test_rastreamento.py</code></td><td>Rotas HTTP, posições, painel ao vivo e páginas, respostas 401 e 403, status da carga, idempotência, DLQ e formato legado do WMS.</td></tr>
     <tr><td>Contrato</td><td><code>test_contrato_eventos.py</code></td><td>Eventos validados contra o JSON Schema e OpenAPI publicado atualizado.</td></tr>
     <tr><td>Ponta a ponta</td><td><code>scripts/teste_ponta_a_ponta.py</code></td><td>Com o Compose em execução: sensor, RabbitMQ, filas, Prometheus e Grafana.</td></tr>
   </table>
@@ -703,14 +719,62 @@ ul.alineas li { margin: 0; }
 <p>O pipeline de integração contínua no GitHub Actions executa, em sequência, análise estática, testes com cobertura, <i>build</i>, varredura de segurança com Trivy e construção da imagem Docker. A cada entrada na branch principal, um segundo pipeline publica a imagem no GitHub Container Registry. Roteiros de teste de carga com K6 estão prontos para os cenários <i>smoke</i> (1 usuário), carga (50 usuários) e estresse (até 200 usuários).</p>
 
 <h2 id="s5-8">5.8 Execução e implantação</h2>
-<p>Com Docker instalado, todo o ambiente sobe com <code>docker compose up -d --build</code>. Em seguida, o sensor é vinculado à carga por <code>POST /devices</code>, informando o dispositivo, a carga e o tipo de carga. A API fica em <code>http://localhost:8003/docs</code>, o painel do RabbitMQ na porta 15672, o Prometheus na 9090 e o Grafana na 3000. A configuração é feita por variáveis de ambiente, entre elas <code>APP_PORT</code> (8003), <code>RABBITMQ_URL</code>, <code>RABBITMQ_EXCHANGE</code> (<code>siglog.events</code>), <code>CONSUMIR_EVENTOS</code>, <code>DEVICE_API_KEY</code>, <code>SQUAD_API_KEYS</code> e <code>OFFLINE_SEGUNDOS</code> (60). As chaves de desenvolvimento servem apenas para o laboratório e devem ser trocadas em produção.</p>
+<p>Com Docker instalado, todo o ambiente sobe com <code>docker compose up -d --build</code>. Em seguida, o sensor é vinculado à carga por <code>POST /devices</code>, informando o dispositivo, a carga e o tipo de carga. A API fica em <code>http://localhost:8003/docs</code>, o painel do RabbitMQ na porta 15672, o Prometheus na 9090 e o Grafana na 3000. A configuração é feita por variáveis de ambiente, entre elas <code>APP_PORT</code> (8003), <code>HTTPS_PORT</code> (8443), <code>RABBITMQ_URL</code>, <code>RABBITMQ_EXCHANGE</code> (<code>siglog.events</code>), <code>CONSUMIR_EVENTOS</code>, <code>DEVICE_API_KEY</code>, <code>SQUAD_API_KEYS</code> e <code>OFFLINE_SEGUNDOS</code> (60). As chaves de desenvolvimento servem apenas para o laboratório e devem ser trocadas em produção.</p>
 <p>Para a demonstração, o script <code>scripts/demo_viagem.py</code> publica, passo a passo, os eventos que os módulos de armazém, pessoas e frota enviariam, mostrando a carga passar por RECEBIDA_NO_CD, EXPEDIDA e EM_TRANSITO e, ao final, a visão do portal do cliente com a linha do tempo e o alerta de temperatura.</p>
+
+<h2 id="s5-9">5.9 Rastreamento em tempo real e acompanhamento ao vivo</h2>
+<p>O sensor ESP32 do protótipo não tem GPS: ele mede a condição do baú. A posição em tempo real vem do celular do motorista. O próprio Track serve a página <code>/motorista</code>, que, depois que o motorista toca em <b>Permitir</b>, lê o GPS do aparelho com a API de geolocalização do navegador e envia <code>POST /positions</code> a cada 3 segundos, com a chave do rastreador. A página também mantém a tela acesa para o envio não parar. Como os navegadores só liberam a localização em conexão segura, o serviço sobe no mesmo processo uma porta HTTPS (8443), com um certificado de laboratório gerado por <code>scripts/gerar_certificado.sh</code>.</p>
+<p>Cada posição passa pelo agregado <i>RotaDaCarga</i>, que guarda o trajeto, calcula a distância até o destino pela fórmula de haversine e, ao entrar no raio definido em <code>PUT /shipments/{cargaId}/destination</code>, publica <i>CargaChegouAoDestino</i> uma única vez. A posição do celular, enquanto recente (até 2 minutos), também passa a ser usada nas leituras do sensor, nos alertas e nos sinistros, ligando a temperatura ao lugar onde a carga está. Na chegada, o portal do cliente passa a mostrar a carga como saiu para entrega.</p>
+<p>A página <code>/acompanhar/{pedidoOuCarga}</code>, para a torre de controle e o cliente, consulta <code>GET /tracking/live</code> a cada 2 segundos e mostra, em um só lugar, o mapa com o caminhão, o trajeto e a cerca do destino, a temperatura ao vivo comparada com a faixa da carga, as etapas do pedido, os alertas, os sinistros e a linha do tempo. A Figura 8 resume o fluxo. Sem celular, o script <code>scripts/simular_rota.py</code> reproduz a viagem até o destino.</p>
+<div class="fig" id="f8">
+  <div class="legenda">Figura 8 – Fluxo do rastreamento em tempo real</div>
+  <svg width="440" height="214" viewBox="0 0 440 214" font-family="Liberation Sans" font-size="8">
+    <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <g fill="#fff" stroke="#000" stroke-width="0.8">
+      <rect x="2" y="2" width="70" height="22"/><rect x="95" y="2" width="70" height="22"/><rect x="188" y="2" width="70" height="22"/>
+      <rect x="281" y="2" width="70" height="22"/><rect x="368" y="2" width="70" height="22"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold"><text x="37" y="11">Celular</text><text x="37" y="20" font-weight="normal" font-size="7">/motorista</text><text x="130" y="16">API</text><text x="223" y="16">RotaDaCarga</text><text x="316" y="16">RabbitMQ</text><text x="403" y="11">Página</text><text x="403" y="20" font-weight="normal" font-size="7">/acompanhar</text></g>
+    <g stroke="#000" stroke-width="0.5" stroke-dasharray="3,3"><line x1="37" y1="24" x2="37" y2="210"/><line x1="130" y1="24" x2="130" y2="210"/><line x1="223" y1="24" x2="223" y2="210"/><line x1="316" y1="24" x2="316" y2="210"/><line x1="403" y1="24" x2="403" y2="210"/></g>
+    <g stroke="#000" stroke-width="0.8" marker-end="url(#h)">
+      <line x1="37" y1="46" x2="129" y2="46"/>
+      <line x1="130" y1="68" x2="222" y2="68"/>
+      <line x1="223" y1="112" x2="315" y2="112"/>
+      <line x1="223" y1="134" x2="315" y2="134"/>
+      <line x1="130" y1="154" x2="38" y2="154" stroke-dasharray="3,2"/>
+      <line x1="403" y1="182" x2="131" y2="182"/>
+      <line x1="130" y1="202" x2="402" y2="202" stroke-dasharray="3,2"/>
+    </g>
+    <path d="M223,76 h22 v14 h-21" fill="none" stroke="#000" stroke-width="0.8" marker-end="url(#h)"/>
+    <g font-size="7.5" fill="#fff" stroke="#fff" stroke-width="3">
+      <text x="42" y="34">POST /positions (3 s)</text><text x="42" y="42" font-size="7">HTTPS, X-Device-Key</text>
+      <text x="135" y="64">processar_posicao()</text>
+      <text x="249" y="86">distância ≤ raio?</text>
+      <text x="228" y="108">PosicaoAtualizada</text>
+      <text x="228" y="130">CargaChegouAoDestino</text>
+      <text x="42" y="150">202 + distância</text>
+      <text x="140" y="178">GET /tracking/live (a cada 2 s)</text>
+      <text x="140" y="198">mapa, temperatura, status, alertas</text>
+    </g>
+    <g font-size="7.5">
+      <text x="42" y="34">POST /positions (3 s)</text><text x="42" y="42" font-size="7">HTTPS, X-Device-Key</text>
+      <text x="135" y="64">processar_posicao()</text>
+      <text x="249" y="86">distância ≤ raio?</text>
+      <text x="228" y="108">PosicaoAtualizada</text>
+      <text x="228" y="130">CargaChegouAoDestino</text>
+      <text x="42" y="150">202 + distância</text>
+      <text x="140" y="178">GET /tracking/live (a cada 2 s)</text>
+      <text x="140" y="198">mapa, temperatura, status, alertas</text>
+    </g>
+  </svg>
+  <div class="fonte">Fonte: Elaborado pelos autores (2026).</div>
+</div>
 </section>
 
 <section class="primaria" id="s6">
 <h1>6 Considerações finais</h1>
-<p>O trabalho entregou um módulo funcional de rastreamento e telemetria IoT integrado à plataforma SIG-Log. Com um sensor físico real, o sistema detecta uma violação de temperatura em cerca de 30 segundos, publica o alerta no padrão corporativo e o torna visível no painel, nas consultas da API e no portal do cliente. A modelagem orientada ao domínio deixou as regras de negócio isoladas e testáveis, e a camada anticorrupção permitiu integrar com squads que ainda usam formatos diferentes sem contaminar o modelo do Track.</p>
-<p>Como limitações, o repositório ainda funciona em memória, de modo que reiniciar o contêiner apaga o estado; o rastreamento distribuído com OpenTelemetry e os resultados medidos do teste de carga ainda não foram concluídos; e as chaves trafegam sem HTTPS na rede do laboratório.</p>
+<p>O trabalho entregou um módulo funcional de rastreamento e telemetria IoT integrado à plataforma SIG-Log. Com um sensor físico real, o sistema detecta uma violação de temperatura em cerca de 30 segundos, publica o alerta no padrão corporativo e o torna visível no painel, nas consultas da API e no portal do cliente. Após a apresentação, o módulo ganhou o rastreamento em tempo real pelo GPS do celular do motorista, o aviso de chegada ao destino e a página de acompanhamento ao vivo, que reúne, em uma só tela, onde a carga está, a temperatura e o status do pedido. A modelagem orientada ao domínio deixou as regras de negócio isoladas e testáveis, e a camada anticorrupção permitiu integrar com squads que ainda usam formatos diferentes sem contaminar o modelo do Track.</p>
+<p>Como limitações, o repositório ainda funciona em memória, de modo que reiniciar o contêiner apaga o estado; o rastreamento distribuído com OpenTelemetry e os resultados medidos do teste de carga ainda não foram concluídos; e o HTTPS usa um certificado autoassinado de laboratório, que o celular aceita com um aviso. A posição depende de a página do motorista ficar aberta; um aplicativo nativo poderia enviar em segundo plano.</p>
 <p>Como trabalhos futuros, destacam-se: implementar a persistência em MongoDB definida no ADR-002; adotar o padrão <i>Outbox</i> para reenviar eventos após queda do broker; instrumentar o serviço com OpenTelemetry; executar e registrar os testes K6; detectar carga fora da rota (RF-10); e oferecer o resumo da condição da carga na entrega (RF-11), sugerido pela entrevista com o profissional de logística.</p>
 </section>
 

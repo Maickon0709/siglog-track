@@ -3,21 +3,24 @@
 Módulo integrante da plataforma **SIG-Log** (ADS 4º Período — Análise de Sistemas II / Universo).
 Ele responde a duas perguntas: **"Onde está a carga?"** e **"A carga está dentro das condições adequadas?"**
 
-Um **sensor físico** (ESP32 + DHT22/DHT11) envia temperatura, umidade, bateria e posição. O Track detecta as
-anomalias e publica eventos corporativos no RabbitMQ para os outros squads.
+Um **sensor físico** (ESP32 + DHT22/DHT11) envia temperatura, umidade e bateria, e o **celular do motorista** (página
+`/motorista`) envia a posição GPS em tempo real. O Track detecta as anomalias, avisa a chegada ao destino (geofencing)
+e publica eventos corporativos no RabbitMQ para os outros squads. A página `/acompanhar` mostra tudo ao vivo.
 
 ## Informações do Módulo
 - **Bounded Context:** Rastreamento de Cargas & Telemetria IoT
 - **Integrantes:** Maickon Henrique Baptista dos Santos · Gabriel Felipe Santana Dos Santos · Arthur Luiz dos Santos Ferreira da Silva
 - **Persistência Oficial:** MongoDB ([ADR-002](docs/adr/ADR-002-banco-de-dados.md)). O repositório atual roda em memória ⏳
 - **Porta Padrão (Dev):** `8003`
-- **Eventos Publicados:** `SensorTemperaturaAlerta`, `SinistroRegistrado` (+ extensões: `SensorUmidadeAlerta`, `SensorAlertaEncerrado`, `PosicaoAtualizada`, `DispositivoOffline`, `TemperaturaAtualizada`)
+- **Eventos Publicados:** `SensorTemperaturaAlerta`, `SinistroRegistrado` (+ extensões: `SensorUmidadeAlerta`, `SensorAlertaEncerrado`, `PosicaoAtualizada`, `CargaChegouAoDestino`, `DispositivoOffline`, `TemperaturaAtualizada`)
 - **Eventos Consumidos:** `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada`, `MotoristaEscalado`
 - **Stack:** Python 3.11, FastAPI, OpenAPI 3.0, RabbitMQ, Docker, pytest (≥ 75 %), Flake8/Black, Trivy, Prometheus + Grafana, K6
 
 ```mermaid
 flowchart LR
     ESP["ESP32 + DHT22"] -- "HTTP :8003" --> TRK["siglog-track"]
+    CEL["Celular do motorista\n/motorista (GPS)"] -- "HTTPS :8443" --> TRK
+    TRK -- "/acompanhar (ao vivo)" --> WEB["Torre de controle\ne cliente"]
     TRK -- "SensorTemperaturaAlerta\nSinistroRegistrado" --> BUS(("siglog.events"))
     BUS -- "CargaRecebidaNoCD · CargaExpedida\nViagemIniciada · MotoristaEscalado" --> TRK
     TRK -- "/metrics" --> PROM["Prometheus"] --> GRAF["Grafana"]
@@ -50,6 +53,8 @@ docker compose up -d --build
 | Serviço | Endereço |
 | --- | --- |
 | API + OpenAPI 3.0 | http://localhost:8003/docs |
+| Acompanhamento ao vivo (mapa, temperatura, pedido) | http://localhost:8003/acompanhar/PED-001 |
+| Rastreador do motorista (no celular) | https://&lt;ip-do-pc&gt;:8443/motorista |
 | RabbitMQ | http://localhost:15672 (guest/guest) |
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 → pasta *SIG-Log* |
@@ -62,11 +67,22 @@ curl -X POST localhost:8003/devices -H 'Content-Type: application/json' -H 'X-AP
 Faixas padrão: VACINA 2–8 °C · RESFRIADO 0–7 °C / ≤ 90 % · CONGELADO ≤ −18 °C · AMBIENTE 15–30 °C / ≤ 70 %.
 Quando o Fleet publica `ViagemIniciada` com essa carga, o sensor herda a viagem e o veículo.
 
-### 4. Ligar o sensor
+### 4. Rastreamento em tempo real (GPS do celular)
+O celular só libera a localização em `https`. Gere o certificado (uma vez por rede) e reinicie o Track:
+```bash
+bash scripts/gerar_certificado.sh && docker compose restart track
+```
+No celular, na mesma rede do PC, abra `https://<ip-do-pc>:8443/motorista`, aceite o aviso do certificado
+(Avançado → Continuar), digite a carga e a chave do rastreador (`DEVICE_API_KEY`) e toque em **Iniciar rastreamento**.
+Na torre de controle, abra `http://localhost:8003/acompanhar/PED-001` (chave do squad) e use **Definir destino no mapa**
+para o geofencing: ao entrar no raio, o Track publica `CargaChegouAoDestino`.
+Sem celular: `python -m scripts.simular_rota` faz o caminhão andar até o destino.
+
+### 5. Ligar o sensor
 - **Físico:** veja [Firmware](#firmware-esp32).
 - **Simulado:** `python scripts/simular_sensor.py --falha`
 
-### 5. Teste de ponta a ponta (demo)
+### 6. Teste de ponta a ponta (demo)
 Com o compose no ar, o script confere o caminho sensor → eventos nas filas `demo.fleet`, `demo.finance` e
 `demo.customer` (validados contra o schema), o ciclo WMS → People → Fleet do status da carga, o sinistro,
 a DLQ, o Prometheus e o Grafana:
@@ -115,6 +131,8 @@ python -m scripts.gerar_contrato_eventos  # depois de mudar qualquer payload
 | Sensor físico + API + eventos no padrão corporativo | ✅ |
 | Consumo de `CargaRecebidaNoCD`, `CargaExpedida`, `ViagemIniciada` e `MotoristaEscalado` | ✅ |
 | `SinistroRegistrado` (`POST /incidents`) | ✅ |
+| Rastreamento em tempo real pelo GPS do celular (`/motorista`, `POST /positions`) | ✅ |
+| Geofencing do destino (`CargaChegouAoDestino`) e painel ao vivo (`/acompanhar`) | ✅ |
 | Testes unit/integration/contract (cobertura ≥ 75 %) | ✅ |
 | OpenAPI 3.0, docs 01–11, ADRs | ✅ (campos ✏️ para o squad completar) |
 | Docker (não-root, < 150 MB), Compose, Prometheus, Grafana | ✅ |

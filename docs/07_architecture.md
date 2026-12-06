@@ -4,6 +4,8 @@
 ```mermaid
 flowchart LR
     ESP["ESP32 + DHT22"] -- "HTTP :8003\nX-Device-Key" --> API
+    CEL["Celular /motorista\n(GPS)"] -- "HTTPS :8443\nX-Device-Key" --> API
+    WEB["/acompanhar\n(torre e cliente)"] -- "a cada 2 s, X-API-Key" --> API
     subgraph track["container siglog-track (FastAPI, Python 3.11, usuário não-root)"]
       API["src/api"] --> APP["src/application\nServicoTelemetria"]
       APP --> DOM["src/domain\nDispositivo · Carga · Sinistro"]
@@ -22,7 +24,7 @@ flowchart LR
 | Domain | `src/domain/` | Regras puras: faixas, violação, alerta, offline, status da carga, sinistro. Sem dependências externas |
 | Application | `src/application/` | Casos de uso (`ServicoTelemetria`): orquestra domínio, repositório, ACL e publicador |
 | Infrastructure | `src/infrastructure/` | ACL corporativa, RabbitMQ (publicador e consumidor com DLQ), repositório, métricas Prometheus |
-| API | `src/api/` | Rotas FastAPI, schemas Pydantic, autenticação (`seguranca.py`), OpenAPI 3.0 (`openapi30.py`), logs JSON |
+| API | `src/api/` | Rotas FastAPI, schemas Pydantic, autenticação (`seguranca.py`), OpenAPI 3.0 (`openapi30.py`), logs JSON, páginas `paginas/motorista.html` e `paginas/acompanhar.html` |
 | Config | `src/config/` | Variáveis de ambiente |
 
 ## Estrutura do repositório
@@ -41,6 +43,8 @@ Veja [`.env.example`](../.env.example).
 | Variável | Padrão | Uso |
 | --- | --- | --- |
 | `APP_PORT` | `8003` | Porta HTTP |
+| `HTTPS_PORT` | `8443` | Porta HTTPS no mesmo processo (`src/servidor.py`), para o celular liberar a localização |
+| `HTTPS_CERT` / `HTTPS_KEY` | `certs/track.crt` / `certs/track.key` | Certificado de `scripts/gerar_certificado.sh` (sem ele, só o HTTP sobe) |
 | `RABBITMQ_URL` | `amqp://guest:guest@localhost:5672/%2F` | Broker |
 | `RABBITMQ_EXCHANGE` | `siglog.events` | Exchange corporativo |
 | `CONSUMIR_EVENTOS` | `false` (`true` no compose) | Liga o consumo da fila `track.eventos` |
