@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>SIG-Log Track · Motorista</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --tx:#13202b; --mut:#5b6b78; --pri:#0f766e; --pri-tx:#fff; --ok:#15803d; --err:#b91c1c; --borda:#d9e0e6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1419; --card:#17212a; --tx:#e6edf3; --mut:#93a4b3; --pri:#14b8a6; --pri-tx:#06201d; --ok:#4ade80; --err:#f87171; --borda:#2a3742; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--tx); -webkit-tap-highlight-color:transparent; }
+  main { max-width:480px; margin:0 auto; padding:16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .sub { color:var(--mut); margin:0 0 16px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--borda); border-radius:14px; padding:16px; margin-bottom:12px; }
+  label { display:block; font-size:13px; color:var(--mut); margin:10px 0 4px; }
+  input { width:100%; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--borda); background:var(--bg); color:var(--tx); }
+  button { width:100%; font-size:18px; font-weight:600; padding:16px; border:0; border-radius:12px; background:var(--pri); color:var(--pri-tx); margin-top:14px; touch-action:manipulation; }
+  button.parar { background:var(--err); color:#fff; }
+  .estado { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .ponto { width:12px; height:12px; border-radius:50%; background:var(--mut); flex:none; }
+  .ponto.ativo { background:var(--ok); animation:pulso 1.6s infinite; }
+  .ponto.erro { background:var(--err); }
+  @keyframes pulso { 0%{box-shadow:0 0 0 0 rgba(21,128,61,.5)} 70%{box-shadow:0 0 0 10px rgba(21,128,61,0)} 100%{box-shadow:0 0 0 0 rgba(21,128,61,0)} }
+  @media (prefers-reduced-motion: reduce) { .ponto.ativo { animation:none; } }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:12px 0 0; font-size:15px; }
+  dt { color:var(--mut); } dd { margin:0; font-variant-numeric:tabular-nums; text-align:right; overflow-wrap:anywhere; }
+  .aviso { background:#fef3c7; color:#78350f; border-color:#f59e0b; font-size:14px; }
+  .chegou { background:#dcfce7; color:#14532d; border-color:#22c55e; font-weight:600; }
+  .msg { font-size:14px; color:var(--mut); margin-top:8px; min-height:1.4em; }
+  .msg.erro { color:var(--err); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚚 Rastreador do motorista</h1>
+  <p class="sub">SIG-Log Track · Squad 03. Este celular envia a posição do caminhão em tempo real.</p>
+
+  <div class="card aviso" id="avisoHttps" hidden>
+    O celular só libera a localização em endereço <b>https</b>. Abra esta página pelo endereço
+    <b>https://&lt;ip-do-notebook&gt;:8443/motorista</b>.
+  </div>
+
+  <div class="card" id="config">
+    <label for="carga">Carga</label>
+    <input id="carga" value="CRG-001" autocomplete="off" autocapitalize="characters">
+    <label for="chave">Chave do rastreador</label>
+    <input id="chave" type="password" autocomplete="off" placeholder="mesma chave do sensor">
+    <label for="rastreador">Identificação deste celular</label>
+    <input id="rastreador" value="CEL-MOTORISTA" autocomplete="off" autocapitalize="characters">
+  </div>
+
+  <div class="card">
+    <div class="estado"><span class="ponto" id="ponto"></span><span id="estado">Parado</span></div>
+    <dl>
+      <dt>Latitude</dt><dd id="lat">–</dd>
+      <dt>Longitude</dt><dd id="lon">–</dd>
+      <dt>Precisão</dt><dd id="prec">–</dd>
+      <dt>Velocidade</dt><dd id="vel">–</dd>
+      <dt>Posições enviadas</dt><dd id="envios">0</dd>
+      <dt>Até o destino</dt><dd id="dist">–</dd>
+    </dl>
+    <div class="msg" id="msg"></div>
+    <button id="botao">Iniciar rastreamento</button>
+  </div>
+
+  <div class="card chegou" id="chegou" hidden>✅ Chegou ao destino. A central já foi avisada.</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const INTERVALO_MS = 3000;
+  let vigia = null, ultimaPos = null, ultimoEnvio = 0, envios = 0, temporizador = null, travaTela = null;
+
+  const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+  for (const id of ["carga", "chave", "rastreador"]) {
+    const v = guardado("siglog_motorista_" + id);
+    if (v) $(id).value = v;
+    $(id).addEventListener("change", () => guardado("siglog_motorista_" + id, $(id).value.trim()));
+  }
+  if (!window.isSecureContext) $("avisoHttps").hidden = false;
+
+  function estado(texto, tipo) {
+    $("estado").textContent = texto;
+    $("ponto").className = "ponto" + (tipo ? " " + tipo : "");
+  }
+  function mensagem(texto, erro) {
+    $("msg").textContent = texto || "";
+    $("msg").className = "msg" + (erro ? " erro" : "");
+  }
+
+  async function enviar() {
+    if (!ultimaPos || Date.now() - ultimoEnvio < INTERVALO_MS) return;
+    ultimoEnvio = Date.now();
+    const c = ultimaPos.coords;
+    const corpo = {
+      cargaId: $("carga").value.trim(),
+      latitude: c.latitude,
+      longitude: c.longitude,
+      precisaoMetros: c.accuracy ?? null,
+      velocidadeKmh: c.speed != null ? Math.round(c.speed * 3.6 * 10) / 10 : null,
+      rastreadorId: $("rastreador").value.trim() || "CEL-MOTORISTA",
+      timestamp: new Date(ultimaPos.timestamp).toISOString(),
+    };
+    try {
+      const r = await fetch("/positions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Device-Key": $("chave").value },
+        body: JSON.stringify(corpo),
+      });
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        mensagem(r.status === 401 ? "Chave do rastreador errada." : (dados.detail || "Erro " + r.status), true);
+        estado("Erro ao enviar", "erro");
+        return;
+      }
+      envios += 1;
+      $("envios").textContent = envios;
+      $("dist").textContent = dados.distanciaDestinoMetros == null ? "sem destino" : formatarDistancia(dados.distanciaDestinoMetros);
+      $("chegou").hidden = !dados.chegouAoDestino;
+      estado("Enviando em tempo real", "ativo");
+      mensagem("Última posição enviada às " + new Date().toLocaleTimeString("pt-BR"));
+    } catch {
+      estado("Sem conexão com o notebook", "erro");
+      mensagem("Confira se o celular está na mesma rede do notebook.", true);
+    }
+  }
+
+  function formatarDistancia(m) {
+    return m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " km" : Math.round(m) + " m";
+  }
+
+  function novaPosicao(pos) {
+    ultimaPos = pos;
+    const c = pos.coords;
+    $("lat").textContent = c.latitude.toFixed(6);
+    $("lon").textContent = c.longitude.toFixed(6);
+    $("prec").textContent = c.accuracy != null ? "± " + Math.round(c.accuracy) + " m" : "–";
+    $("vel").textContent = c.speed != null ? (c.speed * 3.6).toFixed(1).replace(".", ",") + " km/h" : "parado";
+    enviar();
+  }
+
+  function erroGps(e) {
+    const textos = {
+      1: "Localização bloqueada. Permita o acesso à localização para este site nas configurações do navegador.",
+      2: "O GPS não conseguiu a posição. Vá para perto de uma janela.",
+      3: "O GPS demorou para responder. Tentando de novo…",
+    };
+    mensagem(textos[e.code] || e.message, true);
+    if (e.code === 1) parar();
+  }
+
+  async function iniciar() {
+    if (!$("chave").value) { mensagem("Digite a chave do rastreador.", true); $("chave").focus(); return; }
+    if (!("geolocation" in navigator)) { mensagem("Este navegador não tem GPS.", true); return; }
+    for (const id of ["carga", "chave", "rastreador"]) guardado("siglog_motorista_" + id, $(id).value.trim());
+    estado("Pedindo permissão de localização…", "");
+    vigia = navigator.geolocation.watchPosition(novaPosicao, erroGps, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    // Reenvia a ultima posicao mesmo parado, para a central saber que o rastreador esta ativo.
+    temporizador = setInterval(enviar, INTERVALO_MS);
+    try { travaTela = await navigator.wakeLock?.request("screen"); } catch { travaTela = null; }
+    $("config").hidden = true;
+    $("botao").textContent = "Parar rastreamento";
+    $("botao").className = "parar";
+  }
+
+  function parar() {
+    if (vigia != null) navigator.geolocation.clearWatch(vigia);
+    clearInterval(temporizador);
+    vigia = null;
+    travaTela?.release?.();
+    travaTela = null;
+    $("config").hidden = false;
+    $("botao").textContent = "Iniciar rastreamento";
+    $("botao").className = "";
+    estado("Parado", "");
+  }
+
+  $("botao").addEventListener("click", () => (vigia == null ? iniciar() : parar()));
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && vigia != null && !travaTela) {
+      try { travaTela = await navigator.wakeLock?.request("screen"); } catch { travaTela = null; }
+    }
+  });
+})();
+</script>
+</body>
+</html>

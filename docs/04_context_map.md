@@ -5,6 +5,7 @@ Consulte o mapa corporativo em [`corporate/context_map.md`](../../../corporate/c
 ```mermaid
 flowchart LR
     ESP["ESP32 + DHT22\n(sensor físico)"] -- "HTTP POST /sensor-readings" --> TRK
+    CEL["Celular do motorista\n(GPS, /motorista)"] -- "HTTPS POST /positions" --> TRK
     WMS["siglog-wms"] -- "CargaRecebidaNoCD / CargaExpedida" --> BUS
     FLT["siglog-fleet"] -- "ViagemIniciada" --> BUS
     PPL["siglog-people"] -- "MotoristaEscalado" --> BUS
@@ -29,6 +30,7 @@ flowchart LR
 | `siglog-customer` | Downstream | Published Language + Open Host Service | RabbitMQ + REST | recebe `SensorTemperaturaAlerta`, `SinistroRegistrado`; consulta `GET /tracking/orders/{pedidoId}` (formato proposto pelo Customer) |
 | `siglog-people` | Downstream | Published Language | RabbitMQ | recebe `SinistroRegistrado` |
 | Sensor ESP32 | Upstream | Conformist | HTTP | o firmware segue o formato definido pelo Track |
+| Celular do motorista | Upstream | Conformist | HTTPS | a página `/motorista`, servida pelo Track, envia `POST /positions` |
 
 ## Anti-Corruption Layer (ACL)
 `src/infrastructure/acl_corporativa.py` separa o domínio do Track da linguagem publicada da plataforma:

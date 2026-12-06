@@ -16,7 +16,8 @@ corporativo tem `eventType`, `version` (`"1.0"`), `eventId` (UUID v4), `occurred
 | **`SinistroRegistrado`** (catálogo #9) | `track.sinistro_registrado` | Fleet, Finance, Customer, People | `POST /incidents` |
 | `SensorUmidadeAlerta` (extensão) | `track.sensor_umidade_alerta` | Fleet, Customer | 3 leituras seguidas acima da umidade máxima |
 | `SensorAlertaEncerrado` (extensão) | `track.sensor_alerta_encerrado` | Finance, Customer | condição voltou à faixa; traz `duracaoSegundos` |
-| `PosicaoAtualizada` (extensão) | `track.posicao_atualizada` | Fleet, Customer | leitura com GPS |
+| `PosicaoAtualizada` (extensão) | `track.posicao_atualizada` | Fleet, Customer | posição do celular do motorista (`POST /positions`) ou leitura com GPS |
+| `CargaChegouAoDestino` (extensão) | `track.carga_chegou_ao_destino` | Fleet, WMS, Customer | o rastreador entrou no raio do destino (geofencing); sai uma vez por destino |
 | `DispositivoOffline` (extensão) | `track.dispositivo_offline` | Fleet | sensor sem sinal por 60 s |
 | `TemperaturaAtualizada` (extensão) | `track.temperatura_atualizada` | — (alto volume; usar REST) | toda leitura |
 
@@ -105,6 +106,29 @@ Fila **`track.eventos`** (quorum, DLQ `track.eventos.dlq` via `siglog.events.dlx
     "inicioViolacao": "2026-10-15T18:44:52Z",
     "fimViolacao": "2026-10-15T18:52:12Z",
     "duracaoSegundos": 440
+  }
+}
+```
+
+### `CargaChegouAoDestino` (publicado, extensão)
+```json
+{
+  "eventType": "CargaChegouAoDestino",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc007",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "dispositivoId": "CEL-MOTORISTA",
+    "cargaId": "CRG-2026-0311",
+    "veiculoId": "VEI-042",
+    "viagemId": "VGM-2026-0088",
+    "destino": "Hospital da Restauracao",
+    "latitude": -8.0631,
+    "longitude": -34.8711,
+    "distanciaMetros": 142.7,
+    "raioMetros": 200.0,
+    "chegadaEm": "2026-10-16T08:51:30Z"
   }
 }
 ```

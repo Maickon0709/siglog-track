@@ -18,9 +18,18 @@ falha se uma rota mudar sem regerar o arquivo. Com o serviço no ar, a documenta
 | `GET` | `/shipments/{cargaId}/location` | Última posição | 🔑 | `200`, `401`, `404` |
 | `GET` | `/shipments/{cargaId}/history?limit=` | Histórico de leituras | 🔑 | `200`, `401`, `422` |
 | `GET` | `/tracking/orders/{pedidoId}` | Rastreamento por pedido para o portal do cliente (`status` + `events[]`, formato pedido pelo Customer) | 🔑 | `200`, `401`, `404` |
+| `POST` | `/positions` | Posição GPS do rastreador (celular do motorista); publica `PosicaoAtualizada` e `CargaChegouAoDestino` | `X-Device-Key` | `202`, `401`, `404`, `422` |
+| `PUT` | `/shipments/{cargaId}/destination` | Define o destino e o raio do geofencing | 🔑 WMS, Fleet, Track | `200`, `401`, `403`, `404`, `422` |
+| `GET` | `/tracking/live/{pedidoOuCarga}` | Painel ao vivo: status, posição, trajeto, destino, temperatura, alertas, sinistros e linha do tempo | 🔑 | `200`, `401`, `404` |
 | `GET` | `/alerts?shipmentId=` | Alertas ativos e encerrados | 🔑 | `200`, `401` |
 | `POST` | `/incidents` | Registra sinistro e publica `SinistroRegistrado` | 🔑 Fleet, Track | `201`, `401`, `403`, `422` |
 | `GET` | `/incidents?cargaId=` | Sinistros registrados | 🔑 | `200`, `401` |
+
+## Páginas (fora do OpenAPI)
+| Rota | Para quem | O que faz |
+| --- | --- | --- |
+| `/motorista` | Celular do motorista (abrir em `https://<ip-do-pc>:8443`) | Pede a permissão de localização e envia `POST /positions` a cada 3 s |
+| `/acompanhar/{pedidoOuCarga}` | Torre de controle e cliente | Mapa com o caminhão e o trajeto, temperatura ao vivo, etapas do pedido, alertas, sinistros e linha do tempo (atualiza a cada 2 s) |
 
 ## Padrão de Erros
 Os erros seguem o formato padrão do FastAPI, `{"detail": "..."}`:

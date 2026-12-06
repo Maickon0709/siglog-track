@@ -21,6 +21,8 @@
 | `track_umidade_percent{device_id,shipment_id}` | gauge | Umidade ao vivo |
 | `track_dispositivos_online` | gauge | Sensores online |
 | `track_chamadas_por_squad_total{squad}` | counter | Uso da API por squad |
+| `track_posicoes_total{shipment_id}` | counter | Posições recebidas do celular do motorista |
+| `track_distancia_destino_metros{shipment_id}` | gauge | Distância até o destino (geofencing) |
 
 ⏳ Duração HTTP (Duration do RED) virá com a instrumentação OpenTelemetry.
 

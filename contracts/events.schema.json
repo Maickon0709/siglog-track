@@ -23,6 +23,9 @@
     },
     {
       "$ref": "#/$defs/DispositivoOffline"
+    },
+    {
+      "$ref": "#/$defs/CargaChegouAoDestino"
     }
   ],
   "$defs": {
@@ -687,6 +690,98 @@
             },
             "segundosSemSinal": {
               "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "CargaChegouAoDestino": {
+      "type": "object",
+      "required": [
+        "eventType",
+        "version",
+        "eventId",
+        "occurredAt",
+        "producer",
+        "payload"
+      ],
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "const": "CargaChegouAoDestino"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.0"
+        },
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "producer": {
+          "type": "string",
+          "const": "siglog-track"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "dispositivoId",
+            "cargaId",
+            "veiculoId",
+            "viagemId",
+            "destino",
+            "latitude",
+            "longitude",
+            "distanciaMetros",
+            "raioMetros",
+            "chegadaEm"
+          ],
+          "properties": {
+            "dispositivoId": {
+              "type": "string"
+            },
+            "cargaId": {
+              "type": "string"
+            },
+            "veiculoId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viagemId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "destino": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "distanciaMetros": {
+              "type": "number"
+            },
+            "raioMetros": {
+              "type": "number"
+            },
+            "chegadaEm": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           "additionalProperties": false

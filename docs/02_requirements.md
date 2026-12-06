@@ -14,6 +14,9 @@
 | RF-09 | Registrar sinistro em trânsito e publicar `SinistroRegistrado` | UC10 — `POST /incidents` | Alta | ✅ |
 | RF-10 | Detectar carga fora da rota | depende da rota do Fleet (`RotaOtimizada`) | Baixa | ⏳ |
 | RF-11 | Resumo da condição da carga na entrega (pico de temperatura e tempo fora da faixa) para quem faz a descarga | entrevista com logística (30/11) | Média | ⏳ |
+| RF-12 | Rastrear a carga em tempo real pelo GPS do celular do motorista, com permissão de localização | UC11 — página `/motorista`, `POST /positions` | Alta | ✅ |
+| RF-13 | Geofencing: avisar a chegada ao destino (raio configurável) | UC12 — `PUT /shipments/{id}/destination`, `CargaChegouAoDestino` | Média | ✅ |
+| RF-14 | Página de acompanhamento ao vivo: mapa, trajeto, temperatura, status do pedido, alertas e sinistros | UC13 — página `/acompanhar`, `GET /tracking/live/{id}` | Alta | ✅ |
 
 ### Critérios de aceitação (Gherkin)
 ```gherkin
@@ -34,6 +37,13 @@ Funcionalidade: Status da carga
     Dado que o WMS publicou CargaExpedida para a carga CRG-1
     Quando o Fleet publica ViagemIniciada com a carga CRG-1
     Então GET /shipments/CRG-1 responde status EM_TRANSITO com viagem, veículo e motorista
+
+Funcionalidade: Rastreamento em tempo real
+  Cenário: Caminhão chega ao destino
+    Dado a carga CRG-1 com destino no Hospital (raio de 200 m)
+    Quando o celular do motorista envia uma posição a 50 m do destino
+    Então o Track publica CargaChegouAoDestino uma única vez
+    E o portal do cliente mostra o status OUT_FOR_DELIVERY
 ```
 
 ## Requisitos Não-Funcionais (RNF)

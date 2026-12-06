@@ -1,7 +1,7 @@
 """Repositorio em memoria.
 
 Para o projeto final, troque por uma implementacao MongoDB com os mesmos
-metodos (colecoes: dispositivos, leituras, alertas, cargas, sinistros, processed_events).
+metodos (colecoes: dispositivos, leituras, alertas, cargas, rotas, sinistros, processed_events).
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from collections import defaultdict, deque
 
 from src.domain.carga import Carga
 from src.domain.monitoramento import Dispositivo
+from src.domain.rastreamento import RotaDaCarga
 
 
 class RepositorioEmMemoria:
@@ -20,6 +21,7 @@ class RepositorioEmMemoria:
         self._historico: dict[str, deque] = defaultdict(lambda: deque(maxlen=historico_max))
         self._alertas: list[dict] = []
         self._cargas: dict[str, Carga] = {}
+        self._rotas: dict[str, RotaDaCarga] = {}
         self._sinistros: list[dict] = []
         self._motorista_por_viagem: dict[str, str] = {}
         self._eventos_processados: set[str] = set()
@@ -66,6 +68,12 @@ class RepositorioEmMemoria:
 
     def salvar_carga(self, carga: Carga) -> None:
         self._cargas[carga.carga_id] = carga
+
+    def rota(self, carga_id: str) -> RotaDaCarga | None:
+        return self._rotas.get(carga_id)
+
+    def salvar_rota(self, rota: RotaDaCarga) -> None:
+        self._rotas[rota.carga_id] = rota
 
     def registrar_motorista(self, viagem_id: str, motorista_id: str) -> None:
         self._motorista_por_viagem[viagem_id] = motorista_id

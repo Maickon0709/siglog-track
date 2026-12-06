@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIG-Log Track · Acompanhamento ao vivo</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#f3f5f7; --card:#fff; --tx:#14212b; --mut:#5d6d7a; --borda:#dde3e8; --pri:#0f766e; --ok:#15803d; --ok-bg:#dcfce7; --err:#b91c1c; --err-bg:#fee2e2; --warn:#a16207; --warn-bg:#fef3c7; --faixa:rgba(21,128,61,.12); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1318; --card:#161f27; --tx:#e5edf3; --mut:#93a3b1; --borda:#26333e; --pri:#2dd4bf; --ok:#4ade80; --ok-bg:#12351f; --err:#f87171; --err-bg:#3b1416; --warn:#facc15; --warn-bg:#3a2f0b; --faixa:rgba(74,222,128,.12); } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--tx); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:14px 20px; background:var(--card); border-bottom:1px solid var(--borda); }
+  header h1 { font-size:18px; margin:0; }
+  header .id { font-weight:700; font-size:18px; }
+  .badge { padding:4px 10px; border-radius:999px; font-weight:700; font-size:13px; letter-spacing:.02em; }
+  .b-ok { background:var(--ok-bg); color:var(--ok); } .b-err { background:var(--err-bg); color:var(--err); } .b-warn { background:var(--warn-bg); color:var(--warn); }
+  .vivo { margin-left:auto; color:var(--mut); font-size:13px; display:flex; align-items:center; gap:6px; }
+  .vivo i { width:9px; height:9px; border-radius:50%; background:var(--ok); display:inline-block; }
+  .vivo.parado i { background:var(--err); }
+  main { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:16px; padding:16px 20px 24px; max-width:1500px; margin:0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; padding:12px; } header { padding:12px; } }
+  .card { background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:14px 16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:0 0 10px; }
+  .col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  #mapa { height:430px; border-radius:10px; background:var(--bg); }
+  @media (max-width: 900px) { #mapa { height:320px; } }
+  .barra-mapa { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:13px; color:var(--mut); }
+  .barra-mapa button, form button { font:inherit; font-weight:600; padding:7px 12px; border-radius:8px; border:1px solid var(--borda); background:var(--bg); color:var(--tx); cursor:pointer; }
+  .barra-mapa button.ativo { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .etapas { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .etapa { text-align:center; font-size:12px; color:var(--mut); }
+  .etapa b { display:block; height:6px; border-radius:3px; background:var(--borda); margin-bottom:6px; }
+  .etapa.feita b { background:var(--pri); } .etapa.atual { color:var(--tx); font-weight:700; }
+  .temp { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .temp .valor { font-size:44px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
+  .temp .faixa { color:var(--mut); }
+  .temp.fora .valor { color:var(--err); } .temp.dentro .valor { color:var(--ok); }
+  svg.serie { width:100%; height:90px; display:block; margin-top:10px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0; }
+  dt { color:var(--mut); } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  ul.lista { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+  ul.lista li { padding:8px 10px; border-radius:8px; background:var(--bg); font-size:14px; }
+  ul.lista li.err { background:var(--err-bg); } ul.lista li.ok { background:var(--ok-bg); }
+  ul.lista small { display:block; color:var(--mut); }
+  .vazio { color:var(--mut); font-size:14px; }
+  .tempo { position:relative; padding-left:16px; }
+  .tempo li { background:none !important; padding:2px 0 10px !important; border-left:2px solid var(--borda); padding-left:12px !important; margin-left:-10px; }
+  .tempo li::before { content:""; position:absolute; left:0; width:10px; height:10px; border-radius:50%; background:var(--pri); margin-top:5px; }
+  #entrada { max-width:420px; margin:60px auto; }
+  form label { display:block; font-size:13px; color:var(--mut); margin:10px 0 4px; }
+  form input { width:100%; font:inherit; padding:10px; border-radius:8px; border:1px solid var(--borda); background:var(--bg); color:var(--tx); }
+  form button { margin-top:14px; width:100%; background:var(--pri); color:#fff; border-color:var(--pri); padding:11px; }
+  .erro { color:var(--err); font-size:14px; min-height:1.3em; margin-top:8px; }
+  .caminhao { font-size:26px; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="entrada" class="card" hidden>
+  <h2>Acompanhar pedido em tempo real</h2>
+  <form id="formEntrada">
+    <label for="campoId">Pedido ou carga</label>
+    <input id="campoId" value="PED-001" autocomplete="off" required>
+    <label for="campoChave">Chave do squad (X-API-Key)</label>
+    <input id="campoChave" type="password" autocomplete="off" placeholder="ex.: chave do Customer" required>
+    <button>Acompanhar</button>
+    <div class="erro" id="erroEntrada"></div>
+  </form>
+</div>
+
+<div id="painel" hidden>
+  <header>
+    <h1>📦 SIG-Log Track</h1>
+    <span class="id" id="titulo">–</span>
+    <span class="badge" id="status">–</span>
+    <span class="vivo" id="vivo"><i></i><span id="vivoTexto">ao vivo</span></span>
+  </header>
+  <main>
+    <div class="col">
+      <section class="card">
+        <h2>Onde está a carga</h2>
+        <div id="mapa"></div>
+        <div class="barra-mapa">
+          <button type="button" id="btnSeguir" class="ativo">Seguir caminhão</button>
+          <button type="button" id="btnDestino">Definir destino no mapa</button>
+          <span id="dicaMapa"></span>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Etapas do pedido</h2>
+        <div class="etapas" id="etapas"></div>
+      </section>
+      <section class="card">
+        <h2>Linha do tempo</h2>
+        <ul class="lista tempo" id="linhaTempo"></ul>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card">
+        <h2>Temperatura do baú</h2>
+        <div class="temp" id="temp"><span class="valor" id="tempValor">–</span><span class="faixa" id="tempFaixa"></span></div>
+        <svg class="serie" id="serie" viewBox="0 0 300 90" preserveAspectRatio="none" aria-label="Temperatura das últimas leituras"></svg>
+      </section>
+      <section class="card">
+        <h2>Viagem</h2>
+        <dl id="info"></dl>
+      </section>
+      <section class="card">
+        <h2>Alertas</h2>
+        <ul class="lista" id="alertas"></ul>
+      </section>
+      <section class="card">
+        <h2>Sinistros</h2>
+        <ul class="lista" id="sinistros"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ATUALIZAR_MS = 2000;
+  const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+  const NOMES_STATUS = {
+    PICKED_UP: ["Coletado", "b-ok"], IN_TRANSIT: ["Em trânsito", "b-ok"], OUT_FOR_DELIVERY: ["Chegou ao destino", "b-ok"],
+    DELIVERED: ["Entregue", "b-ok"], EXCEPTION: ["Atenção: exceção", "b-err"],
+  };
+  const ETAPAS = [["AGUARDANDO", "Aguardando"], ["RECEBIDA_NO_CD", "No CD"], ["EXPEDIDA", "Expedida"], ["EM_TRANSITO", "Em trânsito"], ["CHEGOU", "No destino"]];
+
+  let alvo = decodeURIComponent(location.pathname.split("/acompanhar/")[1] || "").trim();
+  let chave = guardado("siglog_chave_api") || "";
+  let mapa = null, camadas = {}, seguir = true, escolhendoDestino = false, primeiraVez = true, cargaAtual = null, falhas = 0;
+
+  function el(tag, texto, classe) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; }
+  const hora = (iso) => iso ? new Date(iso).toLocaleTimeString("pt-BR") : "–";
+  const dataHora = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "–";
+  const graus = (v) => v == null ? "–" : v.toFixed(1).replace(".", ",") + " °C";
+  const metros = (m) => m == null ? "–" : m >= 1000 ? (m / 1000).toFixed(2).replace(".", ",") + " km" : Math.round(m) + " m";
+
+  function mostrarEntrada(erro) {
+    if ($("entrada").hidden) {
+      if (alvo) $("campoId").value = alvo;
+      if (chave) $("campoChave").value = chave;
+    }
+    $("painel").hidden = true; $("entrada").hidden = false;
+    $("erroEntrada").textContent = erro || "";
+  }
+  $("formEntrada").addEventListener("submit", (e) => {
+    e.preventDefault();
+    alvo = $("campoId").value.trim(); chave = $("campoChave").value.trim();
+    guardado("siglog_chave_api", chave);
+    history.replaceState(null, "", "/acompanhar/" + encodeURIComponent(alvo));
+    iniciar();
+  });
+
+  function iniciarMapa() {
+    if (mapa || !window.L) return;
+    mapa = L.map("mapa", { zoomControl: true }).setView([-8.0476, -34.877], 13);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+    camadas.trajeto = L.polyline([], { color: "#0f766e", weight: 4, opacity: .8 }).addTo(mapa);
+    camadas.caminhao = L.marker([0, 0], { icon: L.divIcon({ className: "", html: '<div class="caminhao">🚚</div>', iconSize: [28, 28], iconAnchor: [14, 14] }) });
+    camadas.destino = L.marker([0, 0], { icon: L.divIcon({ className: "", html: '<div class="caminhao">🏁</div>', iconSize: [28, 28], iconAnchor: [6, 24] }) });
+    camadas.cerca = L.circle([0, 0], { radius: 200, color: "#a16207", weight: 2, fillOpacity: .08 });
+    mapa.on("dragstart", () => { seguir = false; $("btnSeguir").classList.remove("ativo"); });
+    mapa.on("click", (e) => { if (escolhendoDestino) definirDestino(e.latlng.lat, e.latlng.lng); });
+  }
+
+  // Sem internet o Leaflet nao carrega: desenha o trajeto num SVG simples, sem o mapa de ruas.
+  function desenharSemMapa(c) {
+    const pts = c.trajeto.slice();
+    if (c.posicao) pts.push([c.posicao.latitude, c.posicao.longitude]);
+    const caixa = $("mapa");
+    caixa.textContent = "";
+    if (!pts.length) { caixa.append(el("p", "Aguardando a primeira posição do rastreador…", "vazio")); return; }
+    const todos = c.destino ? pts.concat([[c.destino.latitude, c.destino.longitude]]) : pts;
+    const lats = todos.map((p) => p[0]), lons = todos.map((p) => p[1]);
+    const [a, b, d, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
+    const esc = (p) => [20 + ((p[1] - d) / ((e - d) || 1e-6)) * 560, 20 + ((b - p[0]) / ((b - a) || 1e-6)) * 260];
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 600 300"); svg.style.width = "100%"; svg.style.height = "100%";
+    const linha = document.createElementNS(ns, "polyline");
+    linha.setAttribute("points", pts.map((p) => esc(p).join(",")).join(" "));
+    linha.setAttribute("fill", "none"); linha.setAttribute("stroke", "#0f766e"); linha.setAttribute("stroke-width", "3");
+    svg.append(linha);
+    const marca = (p, txt) => { const t = document.createElementNS(ns, "text"); const [x, y] = esc(p); t.setAttribute("x", x - 12); t.setAttribute("y", y + 9); t.setAttribute("font-size", "24"); t.textContent = txt; svg.append(t); };
+    if (c.destino) marca([c.destino.latitude, c.destino.longitude], "🏁");
+    marca(pts[pts.length - 1], "🚚");
+    caixa.append(svg, el("p", "Sem internet: mostrando só o trajeto, sem o mapa de ruas.", "vazio"));
+  }
+
+  function atualizarMapa(c) {
+    if (!window.L) { desenharSemMapa(c); return; }
+    iniciarMapa();
+    // O mapa criado com a pagina escondida tem tamanho zero: recalcula antes de enquadrar.
+    const visivel = $("mapa").clientWidth > 0;
+    if (visivel) mapa.invalidateSize();
+    const pontos = c.trajeto.length ? c.trajeto : (c.posicao ? [[c.posicao.latitude, c.posicao.longitude]] : []);
+    camadas.trajeto.setLatLngs(pontos);
+    if (c.posicao) {
+      const p = [c.posicao.latitude, c.posicao.longitude];
+      camadas.caminhao.setLatLng(p).addTo(mapa);
+      if (seguir && !primeiraVez) mapa.panTo(p, { animate: true });
+    }
+    if (c.destino) {
+      const p = [c.destino.latitude, c.destino.longitude];
+      camadas.destino.setLatLng(p).addTo(mapa).bindTooltip(c.destino.nome || "Destino");
+      camadas.cerca.setLatLng(p).setRadius(c.destino.raioMetros).addTo(mapa);
+    }
+    if (primeiraVez && visivel && (c.posicao || c.destino)) {
+      const caixa = L.latLngBounds(pontos.length ? pontos : [[c.destino.latitude, c.destino.longitude]]);
+      if (c.destino) caixa.extend([c.destino.latitude, c.destino.longitude]);
+      mapa.fitBounds(caixa.pad(0.3), { maxZoom: 16 });
+      primeiraVez = false;
+    }
+  }
+
+  async function definirDestino(lat, lon) {
+    escolhendoDestino = false; $("btnDestino").classList.remove("ativo");
+    const nome = prompt("Nome do destino (ex.: Hospital, Farmácia):", "Destino da entrega");
+    if (nome === null) { $("dicaMapa").textContent = ""; return; }
+    const r = await fetch("/shipments/" + encodeURIComponent(cargaAtual) + "/destination", {
+      method: "PUT", headers: { "Content-Type": "application/json", "X-API-Key": chave },
+      body: JSON.stringify({ latitude: lat, longitude: lon, raioMetros: 200, nome: nome || null }),
+    });
+    $("dicaMapa").textContent = r.ok ? "Destino definido. Raio de 200 m." :
+      r.status === 403 ? "Esta chave não pode definir destino (use a do WMS, Fleet ou Track)." : "Erro " + r.status;
+    primeiraVez = true;
+    atualizar();
+  }
+  $("btnDestino").addEventListener("click", () => {
+    escolhendoDestino = !escolhendoDestino;
+    $("btnDestino").classList.toggle("ativo", escolhendoDestino);
+    $("dicaMapa").textContent = escolhendoDestino ? "Clique no mapa onde fica o destino." : "";
+  });
+  $("btnSeguir").addEventListener("click", () => { seguir = !seguir; $("btnSeguir").classList.toggle("ativo", seguir); });
+
+  function desenharSerie(c) {
+    const svg = $("serie"); svg.textContent = "";
+    const vals = c.leituras.map((l) => l.temperatura);
+    if (vals.length < 2) return;
+    const f = c.sensor ? c.sensor.faixa : {};
+    const todos = vals.concat([f.tempMin, f.tempMax].filter((v) => v != null));
+    let min = Math.min(...todos) - 1, max = Math.max(...todos) + 1;
+    const y = (v) => 85 - ((v - min) / (max - min)) * 80;
+    const ns = "http://www.w3.org/2000/svg";
+    if (f.tempMin != null || f.tempMax != null) {
+      const r = document.createElementNS(ns, "rect");
+      const topo = y(f.tempMax != null ? f.tempMax : max), base = y(f.tempMin != null ? f.tempMin : min);
+      r.setAttribute("x", 0); r.setAttribute("width", 300); r.setAttribute("y", topo); r.setAttribute("height", Math.max(base - topo, 1));
+      r.setAttribute("fill", "var(--faixa)"); svg.append(r);
+    }
+    const linha = document.createElementNS(ns, "polyline");
+    linha.setAttribute("points", vals.map((v, i) => (i / (vals.length - 1)) * 300 + "," + y(v)).join(" "));
+    linha.setAttribute("fill", "none"); linha.setAttribute("stroke", "currentColor"); linha.setAttribute("stroke-width", "2");
+    linha.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(linha);
+  }
+
+  function preencher(d) {
+    $("entrada").hidden = true; $("painel").hidden = false;
+    const c = d.cargas[0];
+    cargaAtual = c.carga.cargaId;
+    $("titulo").textContent = d.pedidoId ? "Pedido " + d.pedidoId : "Carga " + cargaAtual;
+    const [nome, cls] = NOMES_STATUS[d.status] || [d.status, "b-warn"];
+    $("status").textContent = nome; $("status").className = "badge " + cls;
+
+    atualizarMapa(c);
+
+    // Etapas
+    const chegou = c.destino && c.destino.chegouEm;
+    const atual = chegou ? "CHEGOU" : c.carga.status;
+    const idx = ETAPAS.findIndex(([k]) => k === atual);
+    $("etapas").replaceChildren(...ETAPAS.map(([, rotulo], i) => {
+      const e = el("div", null, "etapa" + (i <= idx ? " feita" : "") + (i === idx ? " atual" : ""));
+      e.append(el("b"), rotulo); return e;
+    }));
+
+    // Temperatura
+    const s = c.sensor;
+    if (s) {
+      const t = s.temperatura, f = s.faixa;
+      const fora = t != null && ((f.tempMax != null && t > f.tempMax) || (f.tempMin != null && t < f.tempMin));
+      $("tempValor").textContent = graus(t);
+      const faixa = f.tempMin != null && f.tempMax != null ? `faixa ${f.tempMin}–${f.tempMax} °C` : f.tempMax != null ? `até ${f.tempMax} °C` : "";
+      $("tempFaixa").textContent = `${s.tipoCarga} · ${faixa}`;
+      $("temp").className = "temp " + (t == null ? "" : fora ? "fora" : "dentro");
+    } else {
+      $("tempValor").textContent = "–"; $("tempFaixa").textContent = "sem sensor vinculado";
+    }
+    desenharSerie(c);
+
+    // Viagem
+    const p = c.posicao, dest = c.destino;
+    const linhas = [
+      ["Carga", cargaAtual],
+      ["Viagem", c.carga.viagemId || "–"],
+      ["Veículo", c.carga.veiculoId || "–"],
+      ["Motorista", c.carga.motoristaId || "–"],
+      ["Sensor", s ? `${s.deviceId} · ${s.online ? "online" : "offline"}` : "–"],
+      ["Rastreador", p && p.fonte === "RASTREADOR" ? `${p.deviceId} · ${hora(p.timestamp)}` : p ? "posição fixa do sensor" : "sem posição"],
+      ["Velocidade", p && p.velocidadeKmh != null ? p.velocidadeKmh.toFixed(1).replace(".", ",") + " km/h" : "–"],
+      ["Destino", dest ? (dest.nome || "definido") : "não definido"],
+      ["Distância ao destino", dest ? metros(dest.distanciaMetros) : "–"],
+    ];
+    $("info").replaceChildren(...linhas.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
+
+    // Alertas
+    const alertas = c.alertas.slice().reverse();
+    $("alertas").replaceChildren(...(alertas.length ? alertas.map((a) => {
+      const li = el("li", `${a.tipo.replace("_", " ")} · ${a.severidade} · ${a.status}`, a.status === "ATIVO" ? "err" : "ok");
+      li.append(el("small", `Valor ${a.valor} (limite ${a.limiteMax ?? a.limiteMin}) · desde ${dataHora(a.inicioViolacao)}`));
+      return li;
+    }) : [el("li", "Nenhum alerta. Carga dentro da faixa.", "ok")]));
+
+    // Sinistros
+    $("sinistros").replaceChildren(...(c.sinistros.length ? c.sinistros.slice().reverse().map((x) => {
+      const li = el("li", `${x.tipoSinistro} · ${x.descricao}`, "err");
+      li.append(el("small", dataHora(x.registradoEm)));
+      return li;
+    }) : [el("li", "Nenhum sinistro registrado.", "vazio")]));
+
+    // Linha do tempo
+    const ev = d.events.slice().reverse();
+    $("linhaTempo").replaceChildren(...(ev.length ? ev.map((e) => {
+      const li = el("li", e.description); li.append(el("small", dataHora(e.timestamp) + (e.location ? " · " + e.location : ""))); return li;
+    }) : [el("li", "Aguardando os eventos dos outros squads (WMS, Fleet, People).", "vazio")]));
+
+    $("vivo").className = "vivo"; $("vivoTexto").textContent = "ao vivo · " + hora(d.atualizadoEm);
+  }
+
+  let rodando = null;
+  async function atualizar() {
+    try {
+      const r = await fetch("/tracking/live/" + encodeURIComponent(alvo), { headers: { "X-API-Key": chave }, cache: "no-store" });
+      if (r.status === 401) { clearInterval(rodando); rodando = null; mostrarEntrada("Chave inválida."); return; }
+      if (r.status === 404) { mostrarEntrada("Ainda não há rastreamento para " + alvo + "."); return; }
+      if (!r.ok) throw new Error(r.status);
+      falhas = 0;
+      preencher(await r.json());
+    } catch {
+      falhas += 1;
+      if (falhas > 1) { $("vivo").className = "vivo parado"; $("vivoTexto").textContent = "sem conexão com o Track"; }
+    }
+  }
+
+  function iniciar() {
+    if (!alvo || !chave) { mostrarEntrada(); return; }
+    atualizar();
+    if (!rodando) rodando = setInterval(atualizar, ATUALIZAR_MS);
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
