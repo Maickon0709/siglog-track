@@ -1,0 +1,19 @@
+{
+  "eventType": "CargaChegouAoDestino",
+  "version": "1.0",
+  "eventId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dc007",
+  "occurredAt": "2026-10-15T18:45:12Z",
+  "producer": "siglog-track",
+  "payload": {
+    "dispositivoId": "CEL-MOTORISTA",
+    "cargaId": "CRG-2026-0311",
+    "veiculoId": "VEI-042",
+    "viagemId": "VGM-2026-0088",
+    "destino": "Hospital da Restauracao",
+    "latitude": -8.0631,
+    "longitude": -34.8711,
+    "distanciaMetros": 142.7,
+    "raioMetros": 200.0,
+    "chegadaEm": "2026-10-16T08:51:30Z"
+  }
+}

@@ -13,3 +13,5 @@ chamadas_por_squad_total = Counter("track_chamadas_por_squad_total", "Chamadas a
 eventos_consumidos_total = Counter(
     "track_eventos_consumidos_total", "Eventos de outros modulos processados", ["source", "evento"]
 )
+posicoes_total = Counter("track_posicoes_total", "Posicoes recebidas do rastreador (GPS do celular)", ["shipment_id"])
+distancia_destino = Gauge("track_distancia_destino_metros", "Distancia ate o destino da carga", ["shipment_id"])

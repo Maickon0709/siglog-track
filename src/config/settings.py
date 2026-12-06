@@ -2,6 +2,10 @@ import os
 
 APP_NAME = os.getenv("APP_NAME", "siglog-track")
 APP_PORT = int(os.getenv("APP_PORT", "8003"))
+# HTTPS para o celular liberar a localizacao (pagina /motorista). Sem certificado, so o HTTP sobe.
+HTTPS_PORT = int(os.getenv("HTTPS_PORT", "8443"))
+HTTPS_CERT = os.getenv("HTTPS_CERT", "certs/track.crt")
+HTTPS_KEY = os.getenv("HTTPS_KEY", "certs/track.key")
 
 RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/%2F")
 # Padrao corporativo (corporate/event_catalog.md): um exchange topic unico para a plataforma,
