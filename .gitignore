@@ -8,3 +8,5 @@ firmware/sensor_esp32/config.h
 firmware/sensor_esp32/build/
 .coverage
 coverage.xml
+certs/*
+!certs/.gitkeep
